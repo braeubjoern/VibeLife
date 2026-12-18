@@ -50,7 +50,7 @@ table, put them in teams, hand out the markers, roll dice and switch on a turn t
 
 - The TV shows each player's latest change for a few seconds, such as "−3" or "+3 ⚔ Thorin".
 - Several players can share one phone if not everyone brought theirs.
-- If a phone loses the connection, it finds its way back by itself. A player can also move to a new phone with a QR code.
+- If a phone loses the connection, it finds its way back by itself. A player can also move to a new device with a QR code.
 - The game survives a restart of the server.
 - Every player action is written to a log you can read in the console.
 - English and German.

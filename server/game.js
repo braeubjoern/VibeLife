@@ -157,8 +157,10 @@ function changeCounter(p, counterId, delta, by) {
   if (by) recent.record({ pid: p.id, kind: 'ctr', delta: c.value - before, ctrId: c.id, by });
 }
 
+// Also drops the recorded changes to that counter: they can no longer be shown or undone.
 function removeCounter(p, counterId) {
   p.counters = p.counters.filter((x) => x.id !== counterId);
+  store.state.recent = store.state.recent.filter((e) => !(e.pid === p.id && e.ctrId === counterId));
 }
 
 // slot 2 = the opponent's second commander (only if that opponent plays two).
@@ -185,14 +187,17 @@ function applyCmd(target, fromId, delta, slot, life) {
 // Undo of a recorded change (recent.undo): the opposite delta, without recording it. Clamping applies
 // as usual, so a value someone else changed in between never goes past its limits. Commander damage
 // gives life back only if the damage had taken life (entry.life), whatever the setting is now.
+// Returns false if the player or the counter is gone, so there was nothing to revert.
 function revert(e) {
   const p = findPlayer(e.pid);
-  if (!p) return;
+  if (!p) return false;
+  if (e.kind === 'ctr' && !p.counters.some((c) => c.id === e.ctrId)) return false;
   if (e.kind === 'life') addLife(p, -e.delta);
   else if (e.kind === 'poison') changePoison(p, -e.delta);
   else if (e.kind === 'tax') changeTax(p, e.slot, -e.delta);
   else if (e.kind === 'ctr') changeCounter(p, e.ctrId, -e.delta);
   else if (e.kind === 'cmd') applyCmd(p, e.from, -e.delta, e.slot, e.life);
+  return true;
 }
 
 // Switch between one and two commanders. Switching back to one drops the damage counted for the
@@ -219,7 +224,7 @@ function drawStartPlayer() {
 
 const ROLL_KINDS = { d6: () => crypto.randomInt(1, 7), d20: () => crypto.randomInt(1, 21), coin: () => (crypto.randomInt(2) ? 'heads' : 'tails') };
 
-// Rolls a die or flips the coin for a player id or 'gm' and stores it as state.roll.
+// Rolls a die or flips the coin for a player id or 'gm' and stores it as state.roll (with the player's name).
 // Returns null for an unknown kind. The id grows with every roll, also across restarts.
 function roll(kind, by) {
   if (typeof kind !== 'string' || !Object.hasOwn(ROLL_KINDS, kind)) return null;
@@ -227,6 +232,8 @@ function roll(kind, by) {
   const prev = store.state.roll;
   const id = Math.max(prev ? prev.id + 1 : 0, at);
   store.state.roll = { id, kind, result: ROLL_KINDS[kind](), by, at };
+  const p = by === 'gm' ? null : findPlayer(by);
+  if (p) store.state.roll.name = p.name; // shown even after the player left
   return store.state.roll;
 }
 roll.now = () => Date.now(); // the clock; tests replace it

@@ -422,9 +422,19 @@ test('dice: a roll from the phone shows on the dashboard', { skip }, () => run(a
   await anna.waitForSelector('.dice-sheet:not(.hidden)');
   await anna.click('.dice-sheet [data-roll="d20"]');
   await anna.waitForSelector('.dice-sheet.hidden', { state: 'attached' });
+  // Her phone spins the faces too and then shows the same result as the dashboard.
+  await anna.waitForSelector('#diceResult .dice-spin');
   const n = Number(await shown('Anna'));
   assert.ok(n >= 1 && n <= 20, `d20 result ${n}`);
-  await anna.waitForFunction(() => /Anna/.test(document.querySelector('#diceResult').textContent));
+  await anna.waitForFunction((r) => {
+    const el = document.querySelector('#diceResult');
+    return !el.querySelector('.dice-spin') && el.textContent === `Anna rolled: ${r}`;
+  }, n);
+  // Escape closes the sheet without rolling.
+  await anna.click('#diceBtn');
+  await anna.waitForSelector('.dice-sheet:not(.hidden)');
+  await anna.keyboard.press('Escape');
+  await anna.waitForSelector('.dice-sheet.hidden', { state: 'attached' });
 
   // Ben rolls a coin right after: the overlay is replaced, Anna's phone shows his roll.
   await ben.click('#diceBtn');

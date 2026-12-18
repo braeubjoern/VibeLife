@@ -729,6 +729,22 @@ test('restore: a session saved before markers, changes and rolls loads with defa
   }
 });
 
+test('undo: a change to an own counter that was removed since is not undone', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const [a] = await joinPlayers(srv, 2);
+  await call(gm, 'admin:start');
+  assert.deepEqual(await call(a.socket, 'player:counterAdd', { name: 'Energy' }), { ok: true });
+  let st = await nextState(gm, (st) => playerIn(st, a.id).counters.length === 1);
+  const id = playerIn(st, a.id).counters[0].id;
+  await call(a.socket, 'player:counter', { id, delta: 1 });
+  await nextState(gm, (st) => st.recent.some((e) => e.ctrId === id));
+  await call(a.socket, 'player:counterRemove', { id });
+  st = await nextState(gm, (st) => playerIn(st, a.id).counters.length === 0);
+  assert.ok(!st.recent.some((e) => e.ctrId === id), 'changes to the removed counter are dropped');
+  assert.deepEqual(await call(a.socket, 'player:undo'), { error: 'err.nothingToUndo' });
+});
+
 test('dice: d6, d20 and coin results in range, unknown kind refused, one roll per 2 seconds', async () => {
   const s = await startServer();
   try {
@@ -754,6 +770,7 @@ test('dice: d6, d20 and coin results in range, unknown kind refused, one roll pe
     let st = await nextState(gm, (st) => st.roll && st.roll.by === a.id);
     assert.equal(st.roll.kind, 'd6');
     assert.ok(st.roll.result >= 1 && st.roll.result <= 6);
+    assert.equal(st.roll.name, playerIn(st, a.id).name, 'the roll keeps the name for when the player leaves');
     assert.ok(st.roll.id > lastId);
     assert.deepEqual(await call(a.socket, 'player:roll', { kind: 'coin' }), { error: 'err.tooFast' });
     assert.deepEqual(await call(b.socket, 'player:roll', { kind: 'coin' }), { ok: true });

@@ -112,6 +112,7 @@
   .dice-open:active { filter: brightness(1.25); }
   .dice-line { @apply flex min-h-6 flex-wrap items-center justify-center gap-x-3 text-center; }
   .dice-result { @apply font-heading text-[1rem] font-bold text-gold-100; }
+  .dice-spin { @apply inline-block min-w-[2ch] text-center tabular-nums text-mist-300; }
   .dice-sheet { @apply fixed inset-0 z-40 flex items-end justify-center p-3; background: rgb(3 4 7 / 0.7); }
   .dice-card { @apply flex w-full max-w-[420px] flex-col gap-3 p-3.5 frame; background: linear-gradient(180deg, var(--color-abyss-800), var(--color-abyss-900)); }
   .dice-row { @apply flex gap-2; }

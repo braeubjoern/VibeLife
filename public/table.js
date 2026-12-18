@@ -233,7 +233,7 @@
 
     const maxCmd = Math.max(0, ...Object.values(p.cmd));
     const cmd = f('cmd');
-    cmd.innerHTML = `${t('table.cmd')}${maxCmd ? ` <span class="cmd-max${maxCmd >= 21 ? ' lethal' : ''}">· max ${maxCmd}</span>` : ''}`;
+    cmd.innerHTML = `${t('table.cmd')}${maxCmd ? ` <span class="cmd-max${maxCmd >= 21 ? ' lethal' : ''}">· ${t('game.cmdMax', { n: maxCmd })}</span>` : ''}`;
     cmd.classList.toggle('open', s.cmdOpen);
 
     renderTurn(s, p, win, f('turn'));
@@ -249,7 +249,7 @@
     const d = s.body.querySelector('[data-f="dice"]');
     if (d) {
       const roll = state.roll;
-      const html = roll && Date.now() + clockOffset - roll.at < VL.ROLL_LINE_MS ? VL.rollText(state, roll).line : '';
+      const html = VL.rollLineHtml(state, roll, Date.now() + clockOffset);
       if (d.dataset.html !== html) { d.dataset.html = html; d.innerHTML = html; }
     }
   }
@@ -455,6 +455,6 @@
   });
 
   setInterval(() => state && VL.tickTimers(state, clockOffset), 250);
-  setInterval(() => { if (state) for (const s of seats) { const p = me(s); if (p && s.mode === 'game') syncUndo(s, p); } }, 250);
+  setInterval(() => { if (state) for (const s of seats) { const p = me(s); if (p && s.mode === 'game') syncUndo(s, p); } }, 100); // also the pace of the spinning dice faces
   renderAll();
 })();

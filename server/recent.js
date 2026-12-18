@@ -49,8 +49,7 @@ recent.undo = (pid) => {
   while (i >= 0 && !(list[i].pid === pid && list[i].by === pid)) i--;
   if (i < 0 || now - list[i].at > UNDO_MS) return false;
   const [e] = list.splice(i, 1);
-  require('./game').revert(e); // required here: game.js requires this module
-  return true;
+  return require('./game').revert(e); // required here: game.js requires this module
 };
 
 // Drops the changes that name a removed player.

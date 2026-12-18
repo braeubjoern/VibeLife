@@ -95,12 +95,28 @@ test('rollText: dice and coin each have their own wording, in both languages', (
   try {
     assert.equal(VL.rollText(st, { kind: 'd20', result: 7, by: 'a' }).line, 'A&lt;na rolled: 7');
     assert.equal(VL.rollText(st, { kind: 'coin', result: 'heads', by: 'a' }).line, 'A&lt;na flipped a coin: Heads');
+    assert.equal(VL.rollText(st, { kind: 'd6', result: 2, by: 'gone', name: 'B<en' }).line, 'B&lt;en rolled: 2', 'a player who left keeps the name');
     I18N.setLang('de');
     assert.equal(VL.rollText(st, { kind: 'd6', result: 4, by: 'a' }).line, 'A&lt;na würfelt: 4');
     assert.equal(VL.rollText(st, { kind: 'coin', result: 'tails', by: 'a' }).byHtml, 'A&lt;na wirft eine Münze');
   } finally {
     I18N.setLang('en');
   }
+});
+
+test('rollLineHtml: spins first, then shows the result for 5 s, at once without animations', () => {
+  global.I18N = I18N;
+  const roll = { kind: 'd20', result: 7, by: 'a', at: 10000 };
+  const st = { players: [{ id: 'a', name: 'Anna' }], settings: {}, roll };
+  const spin = VL.rollLineHtml(st, roll, 10000 + VL.ROLL_SPIN_MS - 1);
+  assert.match(spin, /^Anna rolled: <span class="dice-spin">([1-9]|1[0-9]|20)<\/span>$/);
+  assert.equal(VL.rollLineHtml(st, roll, 10000 + VL.ROLL_SPIN_MS), 'Anna rolled: 7');
+  assert.equal(VL.rollLineHtml(st, roll, 10000 + VL.ROLL_SPIN_MS + 4999), 'Anna rolled: 7');
+  assert.equal(VL.rollLineHtml(st, roll, 10000 + VL.ROLL_SPIN_MS + 5000), '');
+  assert.equal(VL.rollLineHtml({ ...st, settings: { animations: false } }, roll, 10000), 'Anna rolled: 7');
+  assert.equal(VL.rollLineHtml(st, null, 10000), '');
+  const coin = VL.rollLineHtml(st, { ...roll, kind: 'coin', result: 'heads' }, 10000);
+  assert.match(coin, /<span class="dice-spin">(Heads|Tails)<\/span>$/);
 });
 
 test('cmdValue reads first and second commander', () => {

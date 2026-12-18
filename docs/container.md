@@ -13,6 +13,7 @@ docker compose up -d
 ```
 
 `compose.yaml` pulls the published image and keeps the game state in the volume `vibelife-data`.
+The container runs without root, with a read-only file system and without extra rights.
 In a clone of the repository it can also build the image itself (`docker compose up -d --build`).
 
 Then open `http://<server address>:3000/admin`.

@@ -2,6 +2,13 @@
 
 Release notes are taken from the section of the version being released.
 
+## Unreleased
+
+- Dice: the phones and the table view spin the faces before showing the result, like the dashboard. Escape closes the dice sheet.
+- Console: **New phone** is now called **New device**; the hint for a closed game names it.
+- Container: `compose.yaml` runs the image read-only, without root and without extra rights.
+- Fixed: a roll keeps the player's name after they leave. Undo after removing an own counter no longer reports success. The table view shows "highest" for commander damage in the chosen language.
+
 ## 0.4.1
 
 - Counters on the phone: poison (10 is out, 15 for a Two-Headed Giant team), commander tax per commander, and up to 3 own counters with a name. The dashboard shows them, the console can correct them.
@@ -16,7 +23,7 @@ Release notes are taken from the section of the version being released.
 - Joining: a free colour is preselected and its name is shown. The colours sit in two rows and **Join** stays at the bottom of the screen.
 - Phone: every screen starts at the top. The commander damage panel shows the highest value as "highest n/21". Opponents are shown with a colour dot.
 - Dashboard: commander damage is larger and only shown for opponents who dealt damage. Avatars have a gold rim, red when a player is not connected. "free" seats are easier to read.
-- Console: players come right after the game actions. **New game** is no longer highlighted during a game. **Reconnect** is now called **New phone**.
+- Console: players come right after the game actions. **New game** is no longer highlighted during a game. **Reconnect** is now called **New device**.
 
 ## 0.3.2
 
@@ -59,4 +66,4 @@ All changes since 0.2.0.
 
 **Other**
 - Icon in the browser tab (favicon).
-- Container: `deploy/docker-compose.yml` runs the published image hardened, with the PIN from `.env`.
+- Container: `compose.yaml` runs the published image hardened, with the PIN from `.env`.

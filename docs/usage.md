@@ -48,7 +48,7 @@ One card per player, in the order they joined:
   - Commander damage from each opponent, with two values for an opponent with two commanders.
   - **Poison ☠**, **Commander tax** (in steps of 2, one value per commander) and the player's own
     counters. You can correct them here. Players add and remove their own counters on the phone.
-- **📱 New phone** shows a QR code. Scanning it moves the player with all points to the new device
+- **📱 New device** shows a QR code. Scanning it moves the player with all points to the new device
   and logs out the old one. The code works once, for 10 minutes. It also helps a player who lost
   their login.
 - **✕** removes the player.

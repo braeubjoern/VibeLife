@@ -413,11 +413,11 @@
     ov.classList.remove('hidden', 'done');
     if (state.settings.animations === false) { done(); return; }
     byEl.textContent = '';
-    const faces = roll.kind === 'coin' ? [t('dice.heads'), t('dice.tails')] : Array.from({ length: roll.kind === 'd6' ? 6 : 20 }, (_, i) => String(i + 1));
+    const faces = VL.rollFaces(roll.kind);
     const t0 = Date.now();
     const spin = () => {
       if (run !== rollRun) return;
-      if (Date.now() - t0 >= 1500) { done(); return; }
+      if (Date.now() - t0 >= VL.ROLL_SPIN_MS) { done(); return; }
       resEl.textContent = faces[Math.floor(Math.random() * faces.length)];
       setTimeout(spin, 70 + (Date.now() - t0) / 8);
     };

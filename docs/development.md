@@ -12,7 +12,7 @@ server/
   game.js             game rules: turns, life, commander damage, poison, tax, counters, markers, dice
   recent.js           the last score changes (dashboard badges) and undo
   broadcast.js        publicState() and broadcast() to all clients
-  clients.js          connected players, one-time codes for "New phone"
+  clients.js          connected players, one-time codes for "New device"
   pin.js              admin PIN and login attempts
   network.js          allowed host names, LAN address, links for QR codes
   mdns.js             local name <name>.local and DNS-SD
@@ -25,7 +25,7 @@ server/
 gamemodes/            game modes (formats), one JSON file each, read at start; see gamemodes/README.md
 public/index.html     dashboard (/dash), console (/admin), both (/)
   display.js          dashboard: lobby, tiles, change badges, draw and roll overlays
-  console.js          game master console (players, table, settings, "New phone")
+  console.js          game master console (players, table, settings, "New device")
   fx.js               life effects (blood, sparks)
 public/play.html      phones (/play)
   play.js             join, waiting and game screen of one player

@@ -337,12 +337,29 @@ const VL = {
     const result = roll.kind === 'coin' ? I18N.t('dice.' + roll.result) : String(roll.result);
     let who;
     if (roll.by === 'gm') who = I18N.t('chg.gm');
-    else { const p = state.players.find((x) => x.id === roll.by); who = p ? p.name : '?'; }
+    else { const p = state.players.find((x) => x.id === roll.by); who = p ? p.name : roll.name || '?'; }
     const byHtml = I18N.t(roll.kind === 'coin' ? 'dice.byCoin' : 'dice.by', { name: VL.esc(who) });
     return { result, byHtml, line: `${byHtml}: ${result}` };
   },
-  // A roll counts as "latest" on a phone for 5 s.
-  ROLL_LINE_MS: 5000,
+  // How long a roll spins before its result shows, the same on the dashboard, the phones and the table view.
+  ROLL_SPIN_MS: 1500,
+  // A roll counts as "latest" on a phone until 5 s after the spin.
+  ROLL_LINE_MS: 6500,
+  // The faces a roll spins through.
+  rollFaces(kind) {
+    return kind === 'coin' ? [I18N.t('dice.heads'), I18N.t('dice.tails')] : Array.from({ length: kind === 'd6' ? 6 : 20 }, (_, i) => String(i + 1));
+  },
+  // The roll line of the phones and the table view at time now (server time): a random face while the
+  // roll spins (not with animations off), then the result, '' once the roll is no longer the latest.
+  rollLineHtml(state, roll, now) {
+    if (!roll) return '';
+    const age = now - roll.at;
+    if (age >= VL.ROLL_LINE_MS) return '';
+    const txt = VL.rollText(state, roll);
+    if (age >= VL.ROLL_SPIN_MS || (state.settings && state.settings.animations === false)) return txt.line;
+    const faces = VL.rollFaces(roll.kind);
+    return `${txt.byHtml}: <span class="dice-spin">${VL.esc(faces[Math.floor(Math.random() * faces.length)])}</span>`;
+  },
   // The event and data a counter button (countersHtml) sends.
   counterEvent(b) {
     const delta = Number(b.dataset.d);

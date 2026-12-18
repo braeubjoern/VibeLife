@@ -455,6 +455,7 @@
   $('diceClose').onclick = () => diceSheet(false);
   $('diceCancel').onclick = () => diceSheet(false);
   $('diceSheet').onclick = (e) => { if (e.target === $('diceSheet')) diceSheet(false); };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('diceSheet').classList.contains('hidden')) diceSheet(false); });
   $('diceBtns').addEventListener('click', (e) => {
     const b = e.target.closest('[data-roll]');
     if (!b) return;
@@ -470,11 +471,10 @@
     const btns = VL.diceHtml();
     if ($('diceBtns').dataset.html !== btns) { $('diceBtns').dataset.html = btns; $('diceBtns').innerHTML = btns; }
     const roll = state && state.roll;
-    const live = roll && Date.now() + clockOffset - roll.at < VL.ROLL_LINE_MS;
-    const html = live ? VL.rollText(state, roll).line : '';
+    const html = state ? VL.rollLineHtml(state, roll, Date.now() + clockOffset) : '';
     if ($('diceResult').dataset.html !== html) { $('diceResult').dataset.html = html; $('diceResult').innerHTML = html; }
   }
-  setInterval(syncDice, 250);
+  setInterval(syncDice, 100); // also the pace of the spinning faces
   $('gMk').addEventListener('click', (e) => {
     const b = e.target.closest('.mk-chip');
     if (!b) return;
