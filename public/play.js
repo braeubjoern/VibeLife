@@ -355,7 +355,7 @@
     show('gameScreen');
     const hex = VL.colorHex(state, p.color);
     setTheme(hex);
-    $('gName').innerHTML = `<span class="g-av">${VLAvatars.svg(p.avatar)}</span><span class="g-name-text">${VL.esc(p.name)}</span>`;
+    $('gName').innerHTML = `<span class="g-av">${VL.avatarSvg(state, p)}</span><span class="g-name-text">${VL.esc(p.name)}</span>`;
     const starter = state.players.find((o) => o.id === state.startPlayerId);
     $('gStart').textContent = !starter ? '' : starter.id === p.id ? t('game.youStart') : t('game.start', { name: starter.name });
     $('gStart').classList.toggle('me', !!starter && starter.id === p.id);

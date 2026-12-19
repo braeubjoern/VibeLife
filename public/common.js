@@ -208,6 +208,14 @@ const VL = {
   avatarName(a) {
     return VL_AVATARS.name(a.id || a, I18N.lang);
   },
+  // Below 30 % of the starting life a player's avatar looks battered (only while the game runs).
+  isHurt(p, state) {
+    return state.phase === 'running' && p.life < state.settings.startingLife * 0.3;
+  },
+  // The player's avatar SVG, battered when hurt.
+  avatarSvg(state, p) {
+    return VL_AVATARS.svg(p.avatar, { hurt: VL.isHurt(p, state) });
+  },
   // A random default player and its avatar: an animal with an item, no human names, so nobody is
   // assigned a gender. English "Lantern Otter", German "Otter mit Laterne"; the avatar is the
   // same combination. Names in `takenNames` (any case), avatars in `takenAvatars` and names longer

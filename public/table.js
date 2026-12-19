@@ -210,7 +210,7 @@
   }
 
   function renderGame(s, p, f) {
-    f('av').innerHTML = VLAvatars.svg(p.avatar);
+    f('av').innerHTML = VL.avatarSvg(state, p);
     f('name').textContent = p.name;
     f('star').textContent = p.id === state.startPlayerId ? '★' : '';
     const lifeEl = f('life');

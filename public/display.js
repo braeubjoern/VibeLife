@@ -91,7 +91,7 @@
 
   // Avatar with a green (connected) or red (not connected) frame.
   const avatar = (p, cls = '') =>
-    `<span class="av ${cls} ${p.connected ? 'on' : 'off'}" title="${t(p.connected ? 'av.on' : 'av.off')}">${VLAvatars.svg(p.avatar)}</span>`;
+    `<span class="av ${cls} ${p.connected ? 'on' : 'off'}" title="${t(p.connected ? 'av.on' : 'av.off')}">${VL.avatarSvg(state, p)}</span>`;
 
   // ---------------------------------------------------------------- turn info (top bar)
   function turnInfoHtml() {
@@ -329,7 +329,7 @@
     if (!key || MODE === 'admin') { ov.classList.add('hidden'); shownWinner = null; return; }
     const chip = (p) => {
       const hex = VL.colorHex(state, p.color);
-      return `<span class="win-chip" style="--c:${hex}"><span class="win-av">${VLAvatars.svg(p.avatar)}</span>${VL.esc(p.name)}</span>`;
+      return `<span class="win-chip" style="--c:${hex}"><span class="win-av">${VL.avatarSvg(state, p)}</span>${VL.esc(p.name)}</span>`;
     };
     $('winName').innerHTML = win.team
       ? `<div class="win-team">${t('team', { n: win.team })}</div><div class="win-members">${win.players.map(chip).join('')}</div>`

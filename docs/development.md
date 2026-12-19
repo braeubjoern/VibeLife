@@ -33,7 +33,7 @@ public/play.html      phones (/play)
   pwa.js              install as app
 public/i18n.js        texts EN/DE        ┐
 public/common.js      shared helpers     ├ used by browser and server
-public/avatars.js     200 avatars        ┘ (animal with a thing, also the suggested names)
+public/avatars.js     300 avatars        ┘ (animal with a thing or in a fantasy class, also the suggested names; hurt pictures)
 public/dialog.js      in-page confirm dialog
 public/keepawake.js   keep the screen on (Wake Lock, silent-video fallback)
 public/sw.js, manifest.webmanifest  web app manifest and service worker for "Install as app"

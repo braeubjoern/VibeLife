@@ -55,7 +55,7 @@ One card per player, in the order they joined:
   their login.
 - **✕** removes the player.
 
-A red ring around the avatar means the player is not connected. Every change made in the console
+A red ring around the avatar means the player is not connected. Below 30 % of the starting life the avatar looks battered (bandage, blood, black eye, dizzy stars), on the phone and in the table view too. Every change made in the console
 shows on the dashboard with "· GM".
 
 ### Table & turn order

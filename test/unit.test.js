@@ -197,12 +197,18 @@ test('every translation key used in the pages exists', () => {
   assert.deepEqual(missing, []);
 });
 
-test('avatars: 200 drawn animal + thing combinations, each one a name in English and German', () => {
-  assert.equal(AVATARS.ids.length, 200);
-  assert.equal(new Set(AVATARS.ids).size, 200);
+test('avatars: 200 animal + thing and 100 fantasy combinations, each one a name in English and German', () => {
+  assert.equal(AVATARS.ids.length, 300);
+  assert.equal(new Set(AVATARS.ids).size, 300);
+  assert.equal(AVATARS.classes.length, 40);
+  assert.equal(AVATARS.ids.filter((id) => AVATARS.classes.some((c) => id.endsWith('-' + c.id))).length, 100);
+  for (const c of AVATARS.classes) {
+    const n = AVATARS.ids.filter((id) => id.endsWith('-' + c.id)).length;
+    assert.ok(n >= 2 && n <= 3, `${c.id}: two or three animals, not ${n}`);
+  }
   for (const lang of ['en', 'de']) {
     const names = AVATARS.ids.map((id) => AVATARS.name(id, lang));
-    assert.equal(new Set(names.map((n) => n.toLowerCase())).size, 200, `${lang} names are unique`);
+    assert.equal(new Set(names.map((n) => n.toLowerCase())).size, 300, `${lang} names are unique`);
     for (const [i, n] of names.entries()) {
       assert.ok(Array.from(n).length <= 28, n);
       assert.equal(AVATARS.byName(n.toUpperCase()), AVATARS.ids[i], `${n} leads back to its avatar`);
@@ -212,14 +218,36 @@ test('avatars: 200 drawn animal + thing combinations, each one a name in English
   assert.equal(AVATARS.name('parrot-umbrella', 'de'), 'Papagei unter Regenschirm');
   assert.equal(AVATARS.name('turkey-bathtub', 'de'), 'Truthahn in Badewanne');
   assert.equal(AVATARS.name('snail-trombone', 'de'), 'Schnecke mit Posaune');
-  assert.equal(AVATARS.name('otter-lantern', 'de'), '', 'only the 200 drawn combinations exist');
+  assert.equal(AVATARS.name('otter-lantern', 'de'), '', 'only the drawn combinations exist');
+  assert.equal(AVATARS.name('cow-necromancer', 'en'), 'Necromancer Cow');
+  assert.equal(AVATARS.name('cow-necromancer', 'de'), 'Nekromanten-Kuh');
+  assert.equal(AVATARS.name('mosquito-warrior', 'en'), 'Warrior Mosquito');
+  assert.equal(AVATARS.name('mosquito-warrior', 'de'), 'Krieger-Moskito');
   assert.equal(AVATARS.byName('Somebody'), null);
   for (const id of AVATARS.ids) {
     assert.match(AVATARS.svg(id), /^<svg [^>]*viewBox="0 0 100 100"/);
     assert.doesNotMatch(AVATARS.svg(id), /NaN|undefined/, id);
+    const hurt = AVATARS.svg(id, { hurt: true });
+    assert.match(hurt, /^<svg [^>]*viewBox="0 0 100 100"/);
+    assert.doesNotMatch(hurt, /NaN|undefined/, id + ' hurt');
+    assert.notEqual(hurt, AVATARS.svg(id), `${id} has a hurt picture`);
   }
   assert.match(AVATARS.sketch('woodpecker-hairbrush'), /url\(#vl-pencil\)/);
   assert.equal(AVATARS.sketch('otter-lantern'), '');
+});
+
+test('hurt avatar below 30 % of the starting life, only while the game runs', () => {
+  const st = (phase, life, startingLife = 40) => ({ phase, settings: { startingLife } , players: [] , p: { life, avatar: 'cow-necromancer' } });
+  assert.equal(VL.isHurt(st('running', 12).p, st('running', 12)), false, '30 % exactly is not below');
+  assert.equal(VL.isHurt(st('running', 11).p, st('running', 11)), true);
+  assert.equal(VL.isHurt(st('running', 0).p, st('running', 0)), true);
+  assert.equal(VL.isHurt(st('running', 5, 20).p, st('running', 5, 20)), true);
+  assert.equal(VL.isHurt(st('running', 6, 20).p, st('running', 6, 20)), false);
+  assert.equal(VL.isHurt(st('lobby', 5).p, st('lobby', 5)), false, 'not in the lobby');
+  const s = st('running', 3);
+  assert.equal(VL.avatarSvg(s, s.p), AVATARS.svg('cow-necromancer', { hurt: true }));
+  s.p.life = 30;
+  assert.equal(VL.avatarSvg(s, s.p), AVATARS.svg('cow-necromancer'));
 });
 
 test('random pick: the name and its avatar belong together, taken ones are left out', () => {
@@ -245,12 +273,12 @@ test('license notices are up to date with the installed dependencies', () => {
   assert.ok(data.components.every((c) => c.license), 'every component has a license');
 });
 
-test('random default names: animal and object, fit the limit, avoid taken names', () => {
+test('random default names: animal with an object or a fantasy class, fit the limit, avoid taken names', () => {
   for (const lang of ['en', 'de']) {
     for (let i = 0; i < 300; i++) {
       const n = VL.randomName(lang);
       assert.ok(Array.from(n).length <= 28, n);
-      assert.match(n, lang === 'de' ? /^\S+ (mit|in|auf|unter) \S+$/ : /^\S+ \S+$/);
+      assert.match(n, lang === 'de' ? /^(\S+ (mit|in|auf|unter) \S+|\S+-\S+)$/ : /^\S+ \S+$/);
     }
   }
   const taken = [];
