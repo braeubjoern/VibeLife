@@ -107,8 +107,10 @@ so other modules always read it through `store`. The main fields:
 | `attacks` | open direct attacks `{ id, from, to, dmg, cmd, slot, at }`, oldest first (see below) |
 | `roll` | the latest roll `{ id, kind, result, by, at }` or `null` |
 
-- `cmd` maps an opponent's id to the damage received from their commander. `<id>:2` is their second
-  commander. `tax` has two values, one per commander. `counters` holds up to 3 entries `{ id, name, value }`.
+- `cmd` maps an opponent's id to the damage received from their commanders, `[first, second]`; the
+  second only counts while that opponent plays two commanders (`partner`). `VL.cmdValue(p, id, slot)`
+  reads it. `tax` has two values, one per own commander. New players come from `newPlayer()` in
+  `server/state.js`. `counters` holds up to 3 entries `{ id, name, value }`.
 - `server/recent.js` records every change of life, commander damage, poison, tax and own counters
   that a player or the console (`by: 'gm'`) made. Taps of the same kind on the same target within
   3 s merge into one entry. The dashboard shows an entry for 4 s. `player:undo` reverts the
@@ -126,9 +128,11 @@ so other modules always read it through `store`. The main fields:
 - `roll.by` is a player id or `'gm'`. Each roll gets a higher `id`, so a page animates it only once.
   A player can roll once every 2 s.
 - `publicState()` (`server/broadcast.js`) is sent as `state` to everyone: the fields above without
-  tokens, plus palette, formats, limits, server time, local name, restore prompt and `pinSetup`.
+  tokens (`publicPlayer()`), plus palette, formats, limits, server time, local name, restore prompt and `pinSetup`.
 - Saving is debounced (300 ms). `flushSave()` writes immediately (on `SIGTERM`/`SIGINT` and when
-  the desktop app quits). Sessions saved by older versions get the new fields with empty values.
+  the desktop app quits). A saved session is offered for restore only if the same version wrote it;
+  after an update a new session starts and only the settings carry over, completed with defaults for
+  settings the older version did not have.
 - Each player has a secret token in `localStorage`. `player:hello` logs in again with it.
 - Every client event answers `{ ok: true, … }` or `{ error: 'err.code', params }`.
 
@@ -209,7 +213,7 @@ npm run test:all                 # both
 | File | Covers |
 |------|--------|
 | `test/unit.test.js` | `public/common.js` (elimination incl. poison, winner, table, timer, counters, change and roll texts, attack forms and texts, default names), avatars, translations complete in EN and DE, license files up to date |
-| `test/server.test.js` | Rules over Socket.IO: join limits, start, life, commander damage, two commanders, poison, commander tax, own counters, markers, recorded changes and undo, dice, direct attacks (rules, block, undo group, cleanup, restored sessions), reconnect, claim QR, game master actions, settings, turns, restart and restore, new session after an update |
+| `test/server.test.js` | Rules over Socket.IO: join limits, start, life, commander damage, two commanders, poison, commander tax, own counters, markers, recorded changes and undo, dice, direct attacks (rules, block, undo group, cleanup, restore), reconnect, claim QR, game master actions, settings, turns, restart and restore, new session after an update |
 | `test/runtime.test.js` | The pruned app (only the shipped dependency files) passes the server and security tests |
 | `test/log.test.js` | Action log: IP, player, event and result per line, no secrets, rotation at the size limit with at most 10 files |
 | `test/security.test.js` | Headers, foreign origin and host names, PIN lockout, first PIN only locally, `INITIAL_PIN`, changing the PIN, hostile payloads, flood limit, oversized messages, file rights |

@@ -175,12 +175,13 @@ function applyCmd(target, fromId, delta, slot, life) {
   const from = findPlayer(fromId);
   if (!from || fromId === target.id) return 0;
   if (slot === 2 && !from.partner) return 0;
-  const key = slot === 2 ? `${fromId}:2` : fromId;
-  const before = target.cmd[key] || 0;
+  const vals = target.cmd[fromId] || [0, 0];
+  const before = vals[slot - 1];
   const after = Math.max(0, Math.min(999, before + delta));
   if (after === before) return 0;
-  if (after === 0) delete target.cmd[key];
-  else target.cmd[key] = after;
+  vals[slot - 1] = after;
+  if (vals[0] || vals[1]) target.cmd[fromId] = vals;
+  else delete target.cmd[fromId]; // no damage left from this opponent
   if (life) addLife(target, -(after - before));
   return after - before;
 }
@@ -208,9 +209,11 @@ function setPartner(p, on) {
   if (p.partner) return;
   p.tax[1] = 0;
   for (const q of store.state.players) {
-    const v = q.cmd[`${p.id}:2`];
+    const vals = q.cmd[p.id];
+    const v = vals ? vals[1] : 0;
     if (!v) continue;
-    delete q.cmd[`${p.id}:2`];
+    vals[1] = 0; // applyCmd refuses slot 2 now that p plays one commander
+    if (!vals[0]) delete q.cmd[p.id];
     if (store.state.settings.cmdAffectsLife) addLife(q, v);
   }
   pruneAttacks();
@@ -338,7 +341,7 @@ function startGame() {
 function removePlayer(id) {
   const state = store.state;
   state.players = state.players.filter((p) => p.id !== id);
-  for (const p of state.players) { delete p.cmd[id]; delete p.cmd[`${id}:2`]; }
+  for (const p of state.players) delete p.cmd[id];
   if (state.startPlayerId === id) state.startPlayerId = null;
   for (const kind of MARKERS) if (state.markers[kind] === id) setMarker(kind, null);
   recent.forget(id);

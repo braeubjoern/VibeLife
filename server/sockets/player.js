@@ -3,7 +3,7 @@
 
 const crypto = require('crypto');
 const { MAX_PLAYERS, COLOR_IDS, AVATAR_IDS } = require('../config');
-const { store, findPlayer, cleanName, colorTaken, avatarTaken, syncSeats } = require('../state');
+const { store, findPlayer, cleanName, colorTaken, avatarTaken, syncSeats, newPlayer } = require('../state');
 const game = require('../game');
 const recent = require('../recent');
 const { sockets, redeemClaim } = require('../clients');
@@ -64,20 +64,7 @@ module.exports = ({ io, socket, on, ack, currentPlayer, removePlayer }) => {
     const avatar = data && data.avatar;
     if (!AVATAR_IDS.has(avatar)) return ack(cb, { error: 'err.avatar' });
     if (avatarTaken(avatar)) return ack(cb, { error: 'err.avatarTaken' });
-    const p = {
-      id: crypto.randomUUID().slice(0, 8),
-      token: crypto.randomUUID(),
-      name,
-      color,
-      avatar,
-      team: null,
-      partner: false,
-      life: state.settings.startingLife,
-      cmd: {},
-      poison: 0,
-      tax: [0, 0],
-      counters: [],
-    };
+    const p = newPlayer({ name, color, avatar, life: state.settings.startingLife });
     state.players.push(p);
     syncSeats();
     sockets.set(socket.id, p.id);

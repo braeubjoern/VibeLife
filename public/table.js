@@ -236,7 +236,7 @@
       st.textContent = '';
     }
 
-    const maxCmd = Math.max(0, ...Object.values(p.cmd));
+    const maxCmd = Math.max(0, ...VL.cmdValues(p));
     const cmd = f('cmd');
     cmd.innerHTML = `${t('table.cmd')}${maxCmd ? ` <span class="cmd-max${maxCmd >= 21 ? ' lethal' : ''}">· ${t('game.cmdMax', { n: maxCmd })}</span>` : ''}`;
     cmd.classList.toggle('open', s.cmdOpen);

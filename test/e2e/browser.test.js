@@ -4,6 +4,7 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const VL = require('../../public/common.js');
 const { startServer, PIN, admin, call, nextState, joinPlayers, COLORS, AVATARS } = require('../helpers');
 
 let chromium, devices;
@@ -925,14 +926,14 @@ test('direct attack: send, block, undo', { skip }, () => run(async () => {
   await ben.waitForSelector('#blkBox.hidden', { state: 'attached' });
   await ben.waitForSelector('#gLife:text("35")');
   let s = await nextState(gm, (x) => x.players.find((p) => p.id === benId).life === 35);
-  assert.equal(s.players.find((p) => p.id === benId).cmd[annaId], 2);
+  assert.equal(VL.cmdValue(s.players.find((p) => p.id === benId), annaId), 2);
   await anna.waitForFunction(() => document.querySelector('#atkOut').textContent.trim() === '');
 
   // Ben's Undo reverts the whole attack.
   await ben.click('#undoBtn');
   await ben.waitForSelector('#gLife:text("40")');
   s = await nextState(gm, (x) => x.players.find((p) => p.id === benId).life === 40);
-  assert.equal(s.players.find((p) => p.id === benId).cmd[annaId] || 0, 0);
+  assert.equal(VL.cmdValue(s.players.find((p) => p.id === benId), annaId), 0);
 
   // Anna attacks again and withdraws: Ben's dialog goes away.
   await anna.click('#atkBtn');

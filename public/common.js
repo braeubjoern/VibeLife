@@ -36,7 +36,7 @@ const VL = {
     return VL.poisonOf(p, state) >= (VL.teamOf(p, state) ? VL.POISON_OUT_TEAM : VL.POISON_OUT);
   },
   isDead(p, state) {
-    const out = (q) => q.life <= 0 || Object.values(q.cmd).some((v) => v >= 21);
+    const out = (q) => q.life <= 0 || VL.cmdValues(q).some((v) => v >= 21);
     // Two-Headed Giant: when one player loses (e.g. 21 commander damage), the whole team loses;
     // poison counts for the team (15).
     const team = VL.teamOf(p, state);
@@ -44,8 +44,13 @@ const VL = {
     return out(p) || VL.poisonLethal(p, state);
   },
   // Commander damage that p received from the opponent's commander n (1 or 2).
+  // p.cmd = { [fromId]: [first commander, second commander] }.
   cmdValue(p, fromId, n = 1) {
-    return p.cmd[n === 2 ? `${fromId}:2` : fromId] || 0;
+    return (p.cmd[fromId] || [])[n - 1] || 0;
+  },
+  // All commander damage values p received, from every commander of every opponent.
+  cmdValues(p) {
+    return Object.values(p.cmd).flat();
   },
   // ---------- updates
   // Version of the files this browser last loaded (sent to the server for the action log).
@@ -244,7 +249,7 @@ const VL = {
       const oh = VL.colorHex(state, o.color);
       const who = `<span class="cmd-who" style="--oc:${oh}"><i class="cmd-dot"></i>${VL.esc(o.name)}</span>`;
       if (!o.partner) {
-        const v = p.cmd[o.id] || 0;
+        const v = VL.cmdValue(p, o.id);
         return `<div class="cmd-row ${v >= 21 ? 'lethal' : ''}">${who}${b(o, -1)}<span class="cmd-val">${v}</span>${b(o, 1)}</div>`;
       }
       const step = (n) => {

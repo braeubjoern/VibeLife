@@ -406,7 +406,7 @@
     syncAttack(p);
     const mkHtml = VL.markersHtml(state, p);
     if ($('gMk').dataset.html !== mkHtml) { $('gMk').dataset.html = mkHtml; $('gMk').innerHTML = mkHtml; }
-    const maxCmd = Math.max(0, ...Object.values(p.cmd));
+    const maxCmd = Math.max(0, ...VL.cmdValues(p));
     $('gCmdMax').textContent = maxCmd ? t('game.cmdMax', { n: maxCmd }) : '';
     $('gCmdMax').classList.toggle('lethal', maxCmd >= 21);
     $('gCmdHint').textContent = t(state.settings.cmdAffectsLife ? 'game.cmdHintLife' : 'game.cmdHint')

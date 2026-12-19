@@ -93,25 +93,25 @@ test('commander damage: per opponent, costs life, 21 eliminates', async () => {
   await call(gm, 'admin:start');
   for (let i = 0; i < 3; i++) await call(a.socket, 'player:cmd', { fromId: b.id, delta: 1 });
   await call(a.socket, 'player:cmd', { fromId: a.id, delta: 1 }); // own commander: ignored
-  let st = await nextState(gm, (st) => playerIn(st, a.id).cmd[b.id] === 3);
+  let st = await nextState(gm, (st) => VL.cmdValue(playerIn(st, a.id), b.id) === 3);
   assert.equal(playerIn(st, a.id).life, 37);
-  assert.equal(playerIn(st, a.id).cmd[a.id], undefined);
+  assert.equal(VL.cmdValue(playerIn(st, a.id), a.id), 0);
   await call(a.socket, 'player:cmd', { fromId: b.id, delta: -1 });
-  st = await nextState(gm, (st) => playerIn(st, a.id).cmd[b.id] === 2);
+  st = await nextState(gm, (st) => VL.cmdValue(playerIn(st, a.id), b.id) === 2);
   assert.equal(playerIn(st, a.id).life, 38, 'counting down gives life back');
   for (let i = 0; i < 3; i++) await call(a.socket, 'player:cmd', { fromId: b.id, delta: -1 });
   st = await nextState(gm, (st) => !(b.id in playerIn(st, a.id).cmd));
   assert.equal(playerIn(st, a.id).life, 40, 'not below 0');
 
   await call(gm, 'admin:cmd', { id: a.id, fromId: b.id, delta: 21 });
-  st = await nextState(gm, (st) => playerIn(st, a.id).cmd[b.id] === 21);
+  st = await nextState(gm, (st) => VL.cmdValue(playerIn(st, a.id), b.id) === 21);
   const { isDead, winner } = require('../public/common.js');
   assert.ok(isDead(playerIn(st, a.id), st));
   assert.equal(winner(st).players[0].id, b.id);
 
   await call(gm, 'admin:settings', { cmdAffectsLife: false });
   await call(gm, 'admin:cmd', { id: b.id, fromId: a.id, delta: 4 });
-  st = await nextState(gm, (st) => playerIn(st, b.id).cmd[a.id] === 4);
+  st = await nextState(gm, (st) => VL.cmdValue(playerIn(st, b.id), a.id) === 4);
   assert.equal(playerIn(st, b.id).life, 40, 'switched off: life stays');
 });
 
@@ -122,16 +122,17 @@ test('two commanders: second slot only with partner, switching off returns its d
   await call(gm, 'admin:start');
   await call(a.socket, 'player:cmd', { fromId: b.id, delta: 1, slot: 2 });
   let st = await nextState(gm, (st) => st.phase === 'running');
-  assert.equal(playerIn(st, a.id).cmd[`${b.id}:2`], undefined, 'no second commander yet');
+  assert.equal(VL.cmdValue(playerIn(st, a.id), b.id, 2), 0, 'no second commander yet');
   await call(b.socket, 'player:partner', { on: true });
   await call(a.socket, 'player:cmd', { fromId: b.id, delta: 1, slot: 2 });
   await call(a.socket, 'player:cmd', { fromId: b.id, delta: 1, slot: 2 });
   await call(a.socket, 'player:cmd', { fromId: b.id, delta: 1 });
-  st = await nextState(gm, (st) => playerIn(st, a.id).cmd[`${b.id}:2`] === 2 && playerIn(st, a.id).cmd[b.id] === 1);
+  st = await nextState(gm, (st) => VL.cmdValue(playerIn(st, a.id), b.id, 2) === 2 && VL.cmdValue(playerIn(st, a.id), b.id) === 1);
+  assert.deepEqual(playerIn(st, a.id).cmd[b.id], [1, 2], 'one entry per opponent, one value per commander');
   assert.equal(playerIn(st, a.id).life, 37);
   await call(b.socket, 'player:partner', { on: false });
   st = await nextState(gm, (st) => !playerIn(st, b.id).partner);
-  assert.equal(playerIn(st, a.id).cmd[`${b.id}:2`], undefined);
+  assert.equal(VL.cmdValue(playerIn(st, a.id), b.id, 2), 0);
   assert.equal(playerIn(st, a.id).life, 39);
 });
 
@@ -386,7 +387,7 @@ test('undo: commander damage gives life back once', async () => {
   const [a, b] = await joinPlayers(srv, 2);
   await call(gm, 'admin:start');
   for (let i = 0; i < 3; i++) await call(a.socket, 'player:cmd', { fromId: b.id, delta: 1 });
-  let st = await nextState(gm, (st) => playerIn(st, a.id).cmd[b.id] === 3);
+  let st = await nextState(gm, (st) => VL.cmdValue(playerIn(st, a.id), b.id) === 3);
   assert.equal(playerIn(st, a.id).life, 37);
   assert.equal(st.recent.length, 1, 'the life change is part of the commander damage entry');
   assert.deepEqual(await call(a.socket, 'player:undo'), { ok: true });
@@ -396,7 +397,7 @@ test('undo: commander damage gives life back once', async () => {
 
   await call(gm, 'admin:settings', { cmdAffectsLife: false });
   for (let i = 0; i < 3; i++) await call(a.socket, 'player:cmd', { fromId: b.id, delta: 1 });
-  st = await nextState(gm, (st) => playerIn(st, a.id).cmd[b.id] === 3);
+  st = await nextState(gm, (st) => VL.cmdValue(playerIn(st, a.id), b.id) === 3);
   assert.equal(playerIn(st, a.id).life, 40);
   assert.deepEqual(await call(a.socket, 'player:undo'), { ok: true });
   st = await nextState(gm, (st) => !(b.id in playerIn(st, a.id).cmd));
@@ -404,7 +405,7 @@ test('undo: commander damage gives life back once', async () => {
 
   // Damage dealt while the rule was off does not give life back after it was switched on.
   await call(a.socket, 'player:cmd', { fromId: b.id, delta: 1 });
-  await nextState(gm, (st) => playerIn(st, a.id).cmd[b.id] === 1);
+  await nextState(gm, (st) => VL.cmdValue(playerIn(st, a.id), b.id) === 1);
   await call(gm, 'admin:settings', { cmdAffectsLife: true });
   await nextState(gm, (st) => st.settings.cmdAffectsLife);
   assert.deepEqual(await call(a.socket, 'player:undo'), { ok: true });
@@ -516,7 +517,7 @@ test('Two-Headed Giant: team mates share one life total, one loss loses the team
   assert.equal(playerIn(st, c.id).life, 30, 'other team unchanged');
 
   await call(c.socket, 'player:cmd', { fromId: a.id, delta: 1 });
-  st = await nextState(gm, (st) => playerIn(st, c.id).cmd[a.id] === 1);
+  st = await nextState(gm, (st) => VL.cmdValue(playerIn(st, c.id), a.id) === 1);
   assert.deepEqual([playerIn(st, c.id).life, playerIn(st, d.id).life], [29, 29], 'commander damage costs the team life');
 
   await call(gm, 'admin:life', { id: d.id, value: 12 });
@@ -525,7 +526,7 @@ test('Two-Headed Giant: team mates share one life total, one loss loses the team
 
   // 21 commander damage to one player: the whole team is out, the other team wins.
   await call(gm, 'admin:cmd', { id: c.id, fromId: a.id, delta: 20 });
-  st = await nextState(gm, (st) => playerIn(st, c.id).cmd[a.id] === 21);
+  st = await nextState(gm, (st) => VL.cmdValue(playerIn(st, c.id), a.id) === 21);
   const { isDead, winner } = require('../public/common.js');
   assert.ok(isDead(playerIn(st, d.id), st), 'team mate is out too');
   assert.deepEqual(winner(st).players.map((p) => p.id).sort(), [a.id, b.id].sort());
@@ -651,6 +652,15 @@ test('turns: the active player pauses the timer for the combat phase', async () 
   assert.equal(st.turn.combatAt, 0, 'switching the timer off ends combat');
 });
 
+test('state: players go out with all their fields except the login token', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const [a] = await joinPlayers(srv, 1);
+  const st = await nextState(gm, (st) => st.players.length === 1);
+  assert.deepEqual(Object.keys(playerIn(st, a.id)).sort(),
+    ['avatar', 'cmd', 'color', 'connected', 'counters', 'id', 'life', 'name', 'partner', 'poison', 'tax', 'team']);
+});
+
 test('restart: the saved session can be continued', async () => {
   const s1 = await startServer();
   const gm = await admin(s1);
@@ -671,59 +681,6 @@ test('restart: the saved session can be continued', async () => {
     assert.equal(st.phase, 'running');
     assert.equal(playerIn(st, a.id).life, 35);
     assert.deepEqual(await call(phone, 'player:hello', { token: a.token }), { ok: true, id: a.id });
-  } finally {
-    await s2.stop();
-  }
-});
-
-test('restart: a session saved before counters and recorded changes existed restores them empty', async () => {
-  const s1 = await startServer();
-  const gm = await admin(s1);
-  const [a] = await joinPlayers(s1, 2);
-  await call(gm, 'admin:start');
-  await nextState(gm, (st) => st.phase === 'running');
-  await s1.stop();
-  const file = require('path').join(s1.dir, 'state.json');
-  const saved = JSON.parse(require('fs').readFileSync(file, 'utf8'));
-  for (const p of saved.players) { delete p.poison; delete p.tax; delete p.counters; }
-  delete saved.recent;
-  require('fs').writeFileSync(file, JSON.stringify(saved));
-
-  const s2 = await startServer({ dir: s1.dir });
-  try {
-    const gm2 = await admin(s2);
-    await call(gm2, 'admin:restore', { restore: true });
-    const st = await nextState(gm2, (st) => !st.restore && st.players.length === 2);
-    const pa = playerIn(st, a.id);
-    assert.equal(pa.poison, 0);
-    assert.deepEqual(pa.tax, [0, 0]);
-    assert.deepEqual(pa.counters, []);
-    assert.deepEqual(st.recent, []);
-  } finally {
-    await s2.stop();
-  }
-});
-
-test('restore: a session saved before markers, changes and rolls loads with defaults', async () => {
-  const s1 = await startServer();
-  const gm = await admin(s1);
-  await joinPlayers(s1, 2);
-  await call(gm, 'admin:start');
-  await nextState(gm, (st) => st.phase === 'running');
-  await s1.stop();
-  const file = require('path').join(s1.dir, 'state.json');
-  const saved = JSON.parse(require('fs').readFileSync(file, 'utf8'));
-  delete saved.markers; delete saved.recent; delete saved.roll;
-  require('fs').writeFileSync(file, JSON.stringify(saved));
-
-  const s2 = await startServer({ dir: s1.dir });
-  try {
-    const gm2 = await admin(s2);
-    await call(gm2, 'admin:restore', { restore: true });
-    const st = await nextState(gm2, (st) => !st.restore && st.players.length === 2);
-    assert.deepEqual(st.markers, { monarch: null, initiative: null });
-    assert.deepEqual(st.recent, []);
-    assert.equal(st.roll, null);
   } finally {
     await s2.stop();
   }
@@ -795,6 +752,7 @@ test('update: a session saved by another version is not restored, settings are k
   const saved = JSON.parse(require('fs').readFileSync(file, 'utf8'));
   assert.equal(saved.version, require('../package.json').version, 'the state records its version');
   saved.version = '0.0.1';
+  delete saved.settings.directAttack; // a setting the old version did not have
   require('fs').writeFileSync(file, JSON.stringify(saved));
 
   const s2 = await startServer({ dir: s1.dir });
@@ -805,6 +763,7 @@ test('update: a session saved by another version is not restored, settings are k
     assert.equal(st.players.length, 0);
     assert.equal(st.phase, 'lobby');
     assert.equal(st.settings.format, 'brawl', 'settings kept');
+    assert.equal(st.settings.directAttack, false, 'a setting the old version did not have gets its default');
     assert.equal(st.version, require('../package.json').version);
     assert.match(s2.log(), /from version 0\.0\.1.*starting a new session/);
   } finally {
@@ -877,7 +836,7 @@ test('attack: block answers the rest, only the defender, applied once, undo reve
   assert.deepEqual(await call(b.socket, 'player:block', { id, block: 1, blockCmd: 1 }), { error: 'err.notPossible' }, 'double tap');
   st = await nextState(gm, (st) => st.attacks.length === 0);
   assert.equal(playerIn(st, b.id).life, 40 - 3 - 2, 'normal 3 plus commander 2 (life on)');
-  assert.equal(playerIn(st, b.id).cmd[a.id], 2);
+  assert.equal(VL.cmdValue(playerIn(st, b.id), a.id), 2);
   assert.equal(st.recent.length, 2);
   assert.equal(st.recent[0].group, st.recent[1].group);
   assert.deepEqual(st.recent.map((e) => e.by), [b.id, b.id]);
@@ -901,7 +860,7 @@ test('attack: block answers the rest, only the defender, applied once, undo reve
   await call(b.socket, 'player:block', { id: st.attacks[0].id, block: 1, blockCmd: 1 });
   st = await nextState(gm, (st) => st.attacks.length === 0);
   assert.equal(playerIn(st, b.id).life, 37);
-  assert.equal(playerIn(st, b.id).cmd[a.id], 2);
+  assert.equal(VL.cmdValue(playerIn(st, b.id), a.id), 2);
   await call(b.socket, 'player:undo');
   await call(a.socket, 'player:attack', { to: b.id, dmg: 7, cmd: 3, slot: 1 });
   st = await nextState(gm, (st) => st.attacks.length === 1);
@@ -920,7 +879,7 @@ test('attack: second commander counts for the attacker\'s slot 2', async () => {
   let st = await nextState(gm, (st) => st.attacks.length === 1);
   await call(b.socket, 'player:block', { id: st.attacks[0].id, block: 0, blockCmd: 1 });
   st = await nextState(gm, (st) => st.attacks.length === 0);
-  assert.equal(playerIn(st, b.id).cmd[`${a.id}:2`], 3);
+  assert.equal(VL.cmdValue(playerIn(st, b.id), a.id, 2), 3);
   assert.equal(playerIn(st, b.id).life, 37);
 });
 
@@ -941,7 +900,7 @@ test('attack: withdraw by the attacker only; the console confirms or withdraws',
   assert.deepEqual(await call(gm, 'admin:attackConfirm', { id: st.attacks[0].id }), { ok: true });
   st = await nextState(gm, (st) => st.attacks.length === 0);
   assert.equal(playerIn(st, b.id).life, 40 - 6 - 0, 'full damage; commander damage takes its life once');
-  assert.equal(playerIn(st, b.id).cmd[a.id], 2);
+  assert.equal(VL.cmdValue(playerIn(st, b.id), a.id), 2);
   assert.deepEqual(st.recent.map((e) => e.by), ['gm', 'gm']);
   assert.deepEqual(await call(b.socket, 'player:undo'), { error: 'err.nothingToUndo' }, 'the console\'s answer is not the player\'s');
   assert.deepEqual(await call(gm, 'admin:attackConfirm', { id: 'deadbeef' }), { error: 'err.notPossible' });
@@ -1055,7 +1014,7 @@ test('attack: Two-Headed Giant: team mates cannot be attacked, shared life drops
   assert.deepEqual(st.attacks, [], 'sharedLife on prunes');
 });
 
-test('restore: a session saved before direct attacks loads with no attacks', async () => {
+test('restore: open attacks are saved and restored', async () => {
   const s1 = await startServer();
   const gm = await admin(s1);
   const [a, b] = await joinPlayers(s1, 2);
@@ -1075,14 +1034,4 @@ test('restore: a session saved before direct attacks loads with no attacks', asy
     assert.equal(st.attacks.length, 1, 'restored with the open attack');
   } finally { await s2.stop(); }
 
-  delete saved.attacks; delete saved.settings.directAttack;
-  require('fs').writeFileSync(file, JSON.stringify(saved));
-  const s3 = await startServer({ dir: s1.dir });
-  try {
-    const gm3 = await admin(s3);
-    await call(gm3, 'admin:restore', { restore: true });
-    const st = await nextState(gm3, (st) => !st.restore && st.players.length === 2);
-    assert.deepEqual(st.attacks, []);
-    assert.equal(st.settings.directAttack, false);
-  } finally { await s3.stop(); }
 });

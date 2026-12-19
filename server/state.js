@@ -3,12 +3,12 @@
 // modules always read it through store.
 'use strict';
 
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const VL = require('../public/common.js');
-const AVATARS = require('../public/avatars.js');
 const I18N = require('../public/i18n.js');
-const { STATE_FILE, VERSION, MAX_NAME, AVATAR_IDS, TABLE_SHAPES, mdnsName } = require('./config');
+const { STATE_FILE, VERSION, MAX_NAME, TABLE_SHAPES, mdnsName } = require('./config');
 const { formatById } = require('./gamemodes');
 
 function freshState() {
@@ -17,9 +17,7 @@ function freshState() {
     phase: 'lobby', // 'lobby' | 'running'
     // turnTimer: null = no turn tracking, 0 = turns without time limit, otherwise seconds per turn
     settings: { format: 'commander', startingLife: 40, sharedLife: false, cmdAffectsLife: true, autoStart: true, animations: true, turnTimer: null, language: 'en', directAttack: false },
-    // cmd: damage received per opposing commander; key fromId = first commander, fromId + ':2' = second
-    // (only for an opponent with partner = true, i.e. two commanders)
-    players: [], // { id, token, name, color, team (1..MAX_TEAMS or null), partner, life, cmd: { [key]: n } }
+    players: [], // see newPlayer
     startPlayerId: null,
     round: 0, // increments on every start, lets displays play the draw animation once
     // One seat per player; x/y = position (0..1) around the table, pid = player sitting there.
@@ -33,6 +31,28 @@ function freshState() {
     // Open direct attacks { id, from, to, dmg, cmd, slot, at } waiting for the defender's block (see game.attack).
     attacks: [],
     turn: freshTurn(),
+  };
+}
+
+// A player who just joined. partner = plays two commanders. cmd = commander damage received,
+// { [opponent id]: [from their first commander, from their second] } (the second only counts while
+// that opponent has partner = true); an opponent without damage has no entry. tax = commander tax
+// per own commander. counters = own counters { id, name, value }. token logs the device in and is
+// never sent to the pages (broadcast.publicPlayer).
+function newPlayer({ name, color, avatar, life }) {
+  return {
+    id: crypto.randomUUID().slice(0, 8),
+    token: crypto.randomUUID(),
+    name,
+    color,
+    avatar,
+    team: null, // 1..MAX_TEAMS or null
+    partner: false,
+    life,
+    cmd: {},
+    poison: 0,
+    tax: [0, 0],
+    counters: [],
   };
 }
 
@@ -62,21 +82,10 @@ function loadState() {
     settings.autoStart = settings.autoStart !== false;
     settings.directAttack = !!settings.directAttack;
     delete settings.seatsPerDevice; // old setting: players now add seats on their phone themselves
+    // The game data is used only if the same version wrote it (initialState), so it needs no
+    // upgrading; only the settings carry over to newer versions and are completed above.
     const st = { ...base, ...s, settings };
-    st.markers = { ...base.markers, ...(s.markers || {}) }; // sessions saved before the markers existed
-    if (!Array.isArray(st.recent)) st.recent = []; // sessions saved before changes were recorded
-    if (!st.roll || typeof st.roll !== 'object') st.roll = null; // sessions saved before rolls existed
-    // sessions saved before direct attacks existed; malformed entries are dropped
-    st.attacks = Array.isArray(s.attacks) ? s.attacks.filter((a) => a && typeof a.id === 'string' && typeof a.from === 'string' && typeof a.to === 'string') : [];
     syncSeats(st);
-    for (const p of st.players) if (!AVATAR_IDS.has(p.avatar)) p.avatar = freeAvatar(st);
-    for (const p of st.players) {
-      p.partner = !!p.partner;
-      // sessions saved before poison, commander tax and own counters existed
-      if (!Number.isInteger(p.poison)) p.poison = 0;
-      if (!Array.isArray(p.tax) || p.tax.length !== 2) p.tax = [0, 0];
-      if (!Array.isArray(p.counters)) p.counters = [];
-    }
     return { state: st, savedAt: fs.statSync(STATE_FILE).mtimeMs };
   } catch {
     return null;
@@ -169,11 +178,6 @@ function avatarTaken(avatar, exceptId) {
   return store.state.players.some((p) => p.avatar === avatar && p.id !== exceptId);
 }
 
-function freeAvatar(st = store.state) {
-  const used = new Set(st.players.map((p) => p.avatar));
-  return AVATARS.ids.find((id) => !used.has(id)) || AVATARS.ids[0];
-}
-
 function clampInt(n, min, max) {
   n = Math.round(Number(n));
   if (!Number.isFinite(n)) return null;
@@ -183,6 +187,6 @@ function clampInt(n, min, max) {
 store.state = initialState();
 
 module.exports = {
-  store, freshState, freshTurn, newSession, syncSeats, scheduleSave, flushSave,
+  store, freshState, freshTurn, newPlayer, newSession, syncSeats, scheduleSave, flushSave,
   findPlayer, cleanName, colorTaken, avatarTaken, clampInt,
 };

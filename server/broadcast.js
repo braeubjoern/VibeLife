@@ -19,6 +19,13 @@ function displayCount() {
   return n;
 }
 
+// A player as the pages see it: every field except the login token, plus whether a device is connected.
+function publicPlayer(p) {
+  const out = { ...p, connected: connectedCount(p.id) > 0 };
+  delete out.token;
+  return out;
+}
+
 function publicState() {
   const { state, pendingRestore } = store;
   const local = mdns.status();
@@ -52,20 +59,7 @@ function publicState() {
       players: pendingRestore.state.players.map((p) => p.name),
       savedAt: pendingRestore.savedAt,
     },
-    players: state.players.map((p) => ({
-      id: p.id,
-      name: p.name,
-      color: p.color,
-      avatar: p.avatar,
-      team: p.team || null,
-      partner: !!p.partner,
-      life: p.life,
-      cmd: p.cmd,
-      poison: p.poison,
-      tax: p.tax,
-      counters: p.counters,
-      connected: connectedCount(p.id) > 0,
-    })),
+    players: state.players.map(publicPlayer),
   };
 }
 

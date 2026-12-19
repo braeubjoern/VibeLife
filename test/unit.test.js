@@ -15,9 +15,9 @@ test('isDead: 0 life or 21 commander damage from one commander', () => {
   assert.equal(VL.isDead(player('a', 1)), false);
   assert.equal(VL.isDead(player('a', 0)), true);
   assert.equal(VL.isDead(player('a', -3)), true);
-  assert.equal(VL.isDead(player('a', 40, { b: 20, c: 20 })), false);
-  assert.equal(VL.isDead(player('a', 40, { b: 21 })), true);
-  assert.equal(VL.isDead(player('a', 40, { 'b:2': 21 })), true, 'second commander counts on its own');
+  assert.equal(VL.isDead(player('a', 40, { b: [20, 0], c: [20, 0] })), false);
+  assert.equal(VL.isDead(player('a', 40, { b: [21, 0] })), true);
+  assert.equal(VL.isDead(player('a', 40, { b: [0, 21] })), true, 'second commander counts on its own');
 });
 
 test('isDead: 10 poison eliminates, 9 does not', () => {
@@ -120,7 +120,7 @@ test('rollLineHtml: spins first, then shows the result for 5 s, at once without 
 });
 
 test('cmdValue reads first and second commander', () => {
-  const p = player('a', 40, { b: 3, 'b:2': 5 });
+  const p = player('a', 40, { b: [3, 5] });
   assert.equal(VL.cmdValue(p, 'b'), 3);
   assert.equal(VL.cmdValue(p, 'b', 2), 5);
   assert.equal(VL.cmdValue(p, 'c'), 0);
