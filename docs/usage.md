@@ -85,7 +85,8 @@ With the turn timer:
   starting player.
 - **Commander damage also reduces life** (on by default).
 - **Direct attack** (off by default): players can send damage to an opponent, who says how much of it
-  they block (see [Phones](#during-the-game)). Turning it off withdraws all open attacks.
+  they block (see [Phones](#during-the-game)). Damage that gets through to the monarch makes the
+  attacker the monarch. Turning it off withdraws all open attacks.
 - **Two-Headed Giant: team mates share one life total**. The Two-Headed Giant formats turn it on.
   You can also switch it by hand, and the format then becomes custom. Every life change of a player,
   commander damage included, applies to the whole team. Assign teams under **Players**. The console

@@ -871,6 +871,38 @@ test('attack: block answers the rest, only the defender, applied once, undo reve
   assert.deepEqual(await call(b.socket, 'player:undo'), { error: 'err.nothingToUndo' });
 });
 
+test('attack: damage to the monarch makes the attacker the monarch; undo gives it back', async () => {
+  const gm = await admin(srv);
+  const [a, b, c] = await attackGame(gm, 3);
+  const attack = async (from, to, dmg, cmd, block, blockCmd) => {
+    await call(from.socket, 'player:attack', { to: to.id, dmg, cmd, slot: 1 });
+    const st = await nextState(gm, (st) => st.attacks.length === 1);
+    assert.deepEqual(await call(to.socket, 'player:block', { id: st.attacks[0].id, block, blockCmd }), { ok: true });
+    return nextState(gm, (st) => st.attacks.length === 0);
+  };
+  await call(gm, 'admin:marker', { kind: 'monarch', id: b.id });
+  let st = await attack(a, b, 3, 0, 3, 0);
+  assert.equal(st.markers.monarch, b.id, 'everything blocked: no damage, the crown stays');
+  st = await attack(c, a, 2, 0, 0, 0);
+  assert.equal(st.markers.monarch, b.id, 'damage to someone else does not move it');
+  st = await attack(a, b, 4, 2, 2, 0);
+  assert.equal(st.markers.monarch, a.id, 'only commander damage got through: still damage');
+  assert.equal(VL.cmdValue(playerIn(st, b.id), a.id), 2);
+
+  // The defender's undo reverts the damage and gives the crown back.
+  assert.deepEqual(await call(b.socket, 'player:undo'), { ok: true });
+  st = await nextState(gm, (st) => st.markers.monarch === b.id);
+  assert.equal(VL.cmdValue(playerIn(st, b.id), a.id), 0);
+
+  // Unless the crown has moved on since: then undo only reverts the damage.
+  st = await attack(a, b, 1, 0, 0, 0);
+  assert.equal(st.markers.monarch, a.id);
+  await call(gm, 'admin:marker', { kind: 'monarch', id: c.id });
+  assert.deepEqual(await call(b.socket, 'player:undo'), { ok: true });
+  st = await nextState(gm, (st) => playerIn(st, b.id).life === 40);
+  assert.equal(st.markers.monarch, c.id);
+});
+
 test('attack: second commander counts for the attacker\'s slot 2', async () => {
   const gm = await admin(srv);
   const [a, b] = await attackGame(gm, 2);
