@@ -903,6 +903,35 @@ test('attack: damage to the monarch makes the attacker the monarch; undo gives i
   assert.equal(st.markers.monarch, c.id);
 });
 
+test('attack: damage to the player with the initiative takes it; undo gives it back', async () => {
+  const gm = await admin(srv);
+  const [a, b, c] = await attackGame(gm, 3);
+  const attack = async (from, to, dmg, cmd, block, blockCmd) => {
+    await call(from.socket, 'player:attack', { to: to.id, dmg, cmd, slot: 1 });
+    const st = await nextState(gm, (st) => st.attacks.length === 1);
+    assert.deepEqual(await call(to.socket, 'player:block', { id: st.attacks[0].id, block, blockCmd }), { ok: true });
+    return nextState(gm, (st) => st.attacks.length === 0);
+  };
+  await call(gm, 'admin:marker', { kind: 'initiative', id: b.id });
+  await call(gm, 'admin:marker', { kind: 'monarch', id: b.id });
+  let st = await attack(a, b, 2, 0, 2, 0);
+  assert.equal(st.markers.initiative, b.id, 'everything blocked: it stays');
+  st = await attack(a, b, 3, 1, 1, 0);
+  assert.deepEqual(st.markers, { monarch: a.id, initiative: a.id }, 'both markers go to the attacker');
+
+  // Undo gives back both.
+  assert.deepEqual(await call(b.socket, 'player:undo'), { ok: true });
+  st = await nextState(gm, (st) => st.markers.initiative === b.id);
+  assert.equal(st.markers.monarch, b.id);
+
+  // Only what has not moved on since comes back.
+  st = await attack(a, b, 1, 0, 0, 0);
+  await call(gm, 'admin:marker', { kind: 'initiative', id: c.id });
+  assert.deepEqual(await call(b.socket, 'player:undo'), { ok: true });
+  st = await nextState(gm, (st) => st.markers.monarch === b.id);
+  assert.equal(st.markers.initiative, c.id);
+});
+
 test('attack: second commander counts for the attacker\'s slot 2', async () => {
   const gm = await admin(srv);
   const [a, b] = await attackGame(gm, 2);

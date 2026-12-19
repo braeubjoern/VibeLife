@@ -199,8 +199,8 @@ function revert(e) {
   else if (e.kind === 'tax') changeTax(p, e.slot, -e.delta);
   else if (e.kind === 'ctr') changeCounter(p, e.ctrId, -e.delta);
   else if (e.kind === 'cmd') applyCmd(p, e.from, -e.delta, e.slot, e.life);
-  // The attacker took the crown with this attack: back to the defender, unless it has moved on since.
-  if (e.monarch && store.state.markers.monarch === e.monarch) setMarker('monarch', p.id);
+  // The attacker took markers with this attack: back to the defender, unless they have moved on since.
+  for (const [kind, to] of Object.entries(e.markers || {})) if (store.state.markers[kind] === to) setMarker(kind, p.id);
   return true;
 }
 
@@ -267,12 +267,15 @@ function answerAttack(id, block, blockCmd, by) {
   const cmd = at.cmd - blockCmd;
   if (normal > 0) addLife(d, -normal, by, group);
   if (cmd > 0) changeCmd(d, at.from, cmd, at.slot, by, group);
-  // Combat damage to the monarch makes the attacker the monarch. The first entry of the attack keeps
-  // who took the crown, so undoing the attack gives it back (revert).
-  if ((normal > 0 || cmd > 0) && state.markers.monarch === d.id) {
-    setMarker('monarch', at.from);
+  // Combat damage to the monarch or the player with the initiative gives that marker to the attacker.
+  // The first entry of the attack keeps which markers moved, so undoing the attack gives them back (revert).
+  if (normal > 0 || cmd > 0) {
     const e = state.recent.find((x) => x.group === group);
-    if (e) e.monarch = at.from;
+    for (const kind of MARKERS) {
+      if (state.markers[kind] !== d.id) continue;
+      setMarker(kind, at.from);
+      if (e) (e.markers ||= {})[kind] = at.from;
+    }
   }
   return null;
 }
