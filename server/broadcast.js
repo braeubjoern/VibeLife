@@ -5,6 +5,7 @@
 const { ENV_PIN, VERSION, MDNS_DEFAULT, MAX_PLAYERS, MAX_TEAMS, MAX_NAME, PALETTE } = require('./config');
 const { FORMATS } = require('./gamemodes');
 const { store, scheduleSave } = require('./state');
+const game = require('./game');
 const { pinMissing } = require('./pin');
 const { connectedCount } = require('./clients');
 const mdns = require('./mdns');
@@ -43,6 +44,7 @@ function publicState() {
     markers: state.markers,
     recent: state.recent,
     roll: state.roll,
+    attacks: state.attacks,
     serverNow: Date.now(),
     displays: displayCount(),
     restore: pendingRestore && {
@@ -68,6 +70,8 @@ function publicState() {
 }
 
 function broadcast() {
+  // Score changes can eliminate a player or end the game: their open attacks go before anyone sees them.
+  game.pruneAttacks();
   io.emit('state', publicState());
   if (!store.pendingRestore) scheduleSave(); // keep the saved session on disk until the decision
 }

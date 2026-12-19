@@ -156,6 +156,16 @@
   /* made by the console: lead, name and the GM mark stack in one column, so the mark is never cut off */
   .tile-chg.by-gm { @apply flex-col flex-nowrap items-stretch rounded-2xl text-center; max-height: none; max-width: max(4.4em, calc(50cqw - var(--ld, 2) * 0.33 * var(--life-fs) - 0.6vmin)); }
   .tile-chg .chg-gm { @apply whitespace-pre; flex: none; }
+  /* open direct attack: one row, only the attacker's name gives way; the amount and the sword stay */
+  .tile-chg.tile-atk { @apply flex-col flex-nowrap items-stretch rounded-2xl text-center; border-color: var(--color-blood-300); max-height: none; line-height: 1.15; max-width: max(4.4em, calc(50cqw - var(--ld, 2) * 0.33 * var(--life-fs) - 0.6vmin)); }
+  .tile-atk .atk-top { @apply flex min-w-0 items-center justify-center; }
+  .tile-chg.tile-atk .chg-n { min-width: 0; }
+  .tile-atk .atk-i, .tile-atk .atk-n, .tile-atk .atk-v { @apply whitespace-pre; flex: none; }
+  @container (max-width: 36rem) { .tile-atk { font-size: clamp(0.85rem, 5cqmin, 1.9rem); padding-inline: 0.5em; } }
+  .adm-atks { @apply flex w-full flex-col gap-2; }
+  .adm-atk-row { @apply flex flex-wrap items-center gap-2; }
+  .adm-atk-row .atk-line { @apply min-w-0 flex-1 font-heading font-bold text-mist-100; flex-basis: 12rem; overflow-wrap: anywhere; }
+  .adm-atk-btns { @apply grid shrink-0 grid-cols-2 gap-2; width: min(24rem, 100%); }
   .tile-chg .chg-n { @apply overflow-hidden text-ellipsis whitespace-pre; min-width: 3.4em; flex: 0 1 auto; }
   .tile-tax { @apply whitespace-nowrap rounded-full border border-gold-700/70 px-2 py-0.5 font-heading font-bold tabular-nums text-gold-200; font-size: clamp(0.7rem, 3.4cqmin, 1.2rem); background: rgb(5 6 10 / 0.55); }
   .cmd.lethal { @apply border-blood-300; background: linear-gradient(180deg, var(--color-blood-500), var(--color-blood-700)); }

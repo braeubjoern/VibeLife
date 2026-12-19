@@ -258,3 +258,61 @@ test('random default names: animal and object, fit the limit, avoid taken names'
   assert.equal(new Set(taken.map((n) => n.toLowerCase())).size, 8);
   assert.equal(VL.randomName('xx').split(' ').length, 2, 'unknown language falls back to English');
 });
+
+test('direct attack: opponents, form limits, block maths, texts', () => {
+  global.I18N = I18N;
+  I18N.setLang('en');
+  const pl = (id, team = null, partner = false) => ({ id, name: id === 'b' ? '<b>Ben</b>' : id, life: 40, cmd: {}, team, partner, color: 'red' });
+  const st = (players, settings = {}) => ({ players, palette: [{ id: 'red', hex: '#c00' }], settings: { sharedLife: false, cmdAffectsLife: true, ...settings }, attacks: [] });
+  const a = pl('a', 1), b = pl('b', 1), c = pl('c', 2), d = pl('d');
+
+  // Opponents: everybody else; in Two-Headed Giant not the team mate.
+  assert.deepEqual(VL.attackTargets(st([a, b, c, d]), a).map((o) => o.id), ['b', 'c', 'd']);
+  assert.deepEqual(VL.attackTargets(st([a, b, c, d], { sharedLife: true }), a).map((o) => o.id), ['c', 'd']);
+  assert.deepEqual(VL.attackTargets(st([a, b, c, d], { sharedLife: true }), d).map((o) => o.id), ['a', 'b', 'c']);
+
+  // Form: the only opponent is preselected, values stay in range, slot 2 needs two commanders.
+  const two = st([a, c]);
+  assert.deepEqual(VL.attackForm(two, a, {}), { to: 'c', dmg: 1, cmd: 0, slot: 1, err: '' });
+  assert.equal(VL.attackForm(st([a, b, c]), a, {}).to, null, 'no preselection with several opponents');
+  assert.equal(VL.attackForm(st([a, b, c], { sharedLife: true }), a, { to: 'b' }).to, 'c', 'a team mate is not kept');
+  assert.deepEqual(VL.attackForm(two, a, { to: 'c', dmg: 120, cmd: 200, slot: 2 }), { to: 'c', dmg: 99, cmd: 99, slot: 1, err: '' });
+  assert.deepEqual(VL.attackForm(two, a, { to: 'c', dmg: 0, cmd: -1 }), { to: 'c', dmg: 1, cmd: 0, slot: 1, err: '' });
+  assert.equal(VL.attackForm(two, { ...a, partner: true }, { slot: 2, cmd: 1 }).slot, 2);
+  assert.equal(VL.attackForm(two, { ...a, partner: true }, { slot: 2, cmd: 0 }).slot, 1, 'slot 2 needs a commander part');
+  // Eliminated players cannot be attacked.
+  assert.deepEqual(VL.attackTargets(st([a, { ...b, life: 0 }, c]), a).map((o) => o.id), ['c']);
+  assert.deepEqual(VL.attackTargets(st([a, b, { ...c, poison: 10 }]), a).map((o) => o.id), ['b']);
+
+  // Block: limits and what the confirm costs, with and without "commander damage subtracts life".
+  const at = { id: 'x', from: 'a', to: 'b', dmg: 7, cmd: 3, slot: 1 };
+  assert.deepEqual(VL.blockForm(at, { block: 9, blockCmd: 9 }), { block: 4, blockCmd: 3, err: '' });
+  assert.deepEqual(VL.blockForm(at, { block: -1 }), { block: 0, blockCmd: 0, err: '' });
+  assert.deepEqual(VL.blockLoss(st([a, b]), at, { block: 1, blockCmd: 1 }), { life: 5, cmd: 2 });
+  assert.deepEqual(VL.blockLoss(st([a, b], { cmdAffectsLife: false }), at, { block: 1, blockCmd: 1 }), { life: 3, cmd: 2 });
+  assert.deepEqual(VL.blockLoss(st([a, b]), at, { block: 4, blockCmd: 3 }), { life: 0, cmd: 0 });
+
+  // Texts: the confirm button, the line, names escaped.
+  const s = st([a, b]);
+  const html = VL.blockDialogHtml(s, at, { block: 1, blockCmd: 1 });
+  assert.match(html, /Confirm: −5 life \+2 commander damage/);
+  assert.match(html, />a attacks you: 7 damage, 3 of it commander damage\.</);
+  assert.match(VL.blockDialogHtml(s, { ...at, from: 'b', to: 'a' }, {}), />&lt;b&gt;Ben&lt;\/b&gt; attacks you/, 'the attacker name is escaped');
+  assert.match(VL.blockDialogHtml(s, at, { block: 4, blockCmd: 3 }), />Confirm: no damage</, 'everything blocked');
+  assert.doesNotMatch(VL.blockDialogHtml(s, at, {}), /data-blk-act="undo"/, 'no undo by default');
+  assert.match(VL.blockDialogHtml(s, at, {}, 'data-act="blk"', { undo: true }), /<button[^>]*data-act="blk"[^>]*data-blk-act="undo">↶ Undo</, 'undo on request');
+  assert.equal(VL.attackGone(s, { error: 'err.notPossible' }, 'zzz'), true, 'attack no longer open');
+  assert.equal(VL.attackGone({ ...s, attacks: [at] }, { error: 'err.notPossible' }, at.id), false, 'still open: report it');
+  assert.equal(VL.attackGone(s, { error: 'err.noAdmin' }, 'zzz'), false, 'other errors are reported');
+  assert.match(VL.blockDialogHtml(st([a, b], { cmdAffectsLife: false }), at, { block: 4, blockCmd: 1 }), />Confirm: \+2 commander damage</);
+  assert.match(VL.blockDialogHtml(s, at, { block: 0, blockCmd: 3 }), />Confirm: −4 life</, 'no commander part at 0');
+  assert.doesNotMatch(VL.blockDialogHtml(s, { ...at, cmd: 0 }, {}), /data-blk="blockCmd"/);
+  assert.doesNotMatch(VL.blockDialogHtml(s, { ...at, cmd: 7 }, {}), /data-blk="block"/);
+  assert.equal(VL.attackLine(s, at), '⚔ a → &lt;b&gt;Ben&lt;/b&gt;: 7 (3 commander)');
+  assert.equal(VL.attackLine(s, { ...at, cmd: 0 }, 'to'), '⚔ &lt;b&gt;Ben&lt;/b&gt;: 7');
+  assert.equal(VL.attackLine(s, { ...at, slot: 2 }, 'from'), '⚔ a: 7 (3 from commander 2)');
+  assert.doesNotMatch(VL.attackSheetHtml(s, a, {}), /<b>Ben/, 'the opponent chip is escaped');
+  assert.match(VL.attackSheetHtml(st([a, b, c]), a, {}), /data-atk-act="send" disabled/, 'Attack waits for an opponent');
+  assert.doesNotMatch(VL.attackSheetHtml(s, { ...a, partner: true }, { cmd: 0 }), /data-atk-slot/);
+  assert.match(VL.attackSheetHtml(s, { ...a, partner: true }, { dmg: 3, cmd: 1 }), /data-atk-slot="2"/);
+});

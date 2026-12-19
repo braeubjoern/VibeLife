@@ -118,7 +118,12 @@
     <button class="lbtn plus" data-d="1">+1</button>
     <button class="lbtn plus" data-d="5">+5</button>
   </div>
-  <div class="undo-wrap"><button id="undoBtn" type="button" class="undo-btn off" data-i18n="undo">↶ Undo</button><span id="undoErr" class="undo-err"></span></div>
+  <div class="undo-wrap"><button id="undoBtn" type="button" class="undo-btn off" data-i18n="undo">↶ Undo</button><span id="undoErr" class="undo-err"></span>
+    <button id="atkBtn" type="button" class="atk-btn atk-open hidden" data-i18n="atk.open">⚔ Attack</button></div>
+  <!-- Direct attack: the player's open attacks, the attack sheet and the dialog for an attack on the player -->
+  <div id="atkOut" class="atk-out" aria-live="polite"></div>
+  <div id="atkSheet" class="dice-sheet hidden"><div id="atkCard" class="dice-card atk-card" role="dialog" aria-modal="true" data-i18n-aria="atk.open"></div></div>
+  <div id="blkBox" class="confirm-box blk-box hidden"><div id="blkCard" class="confirm-card blk-card" role="alertdialog" aria-modal="true" data-i18n-aria="atk.open"></div></div>
   <div id="gMk" class="mk-wrap"></div>
   <div class="dice-line"><span id="diceResult" class="dice-result" aria-live="polite"></span><span id="diceErr" class="undo-err"></span></div>
   <div id="diceSheet" class="dice-sheet hidden">

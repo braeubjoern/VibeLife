@@ -373,6 +373,125 @@ const VL = {
     return `<form class="ctr-form" autocomplete="off"><input type="text" class="ctr-input" maxlength="16" enterkeyhint="done" placeholder="${VL.esc(I18N.t('ctr.namePh'))}" aria-label="${VL.esc(I18N.t('ctr.namePh'))}">
       <button type="submit" class="btn ctr-add" ${btn}>${VL.esc(I18N.t('ctr.add'))}</button></form><p class="ctr-err error"></p>`;
   },
+  // ---------- direct attack
+  // Markup for the attack sheet, the attacker's open attacks and the defender's dialog, shared by the
+  // phone and the table view. Buttons carry data-atk* / data-blk* attributes (plus `btn`, extra
+  // attributes for the page); the page keeps the form objects and wires the events.
+  ATTACK_MAX: 99,
+  // Replaces el's content and puts the focus back on the button with the same data-* attributes, so a
+  // stepper tapped again and again keeps the focus across updates.
+  replaceKeepFocus(el, html) {
+    const a = document.activeElement;
+    const key = a && el.contains(a) ? [...a.attributes].filter((x) => x.name.startsWith('data-')).map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join('') : '';
+    el.innerHTML = html;
+    const again = key && el.querySelector(key);
+    if (again && !again.disabled) again.focus();
+  },
+  // Players p may attack: everybody else who is still in, in Two-Headed Giant only players of other teams.
+  attackTargets(state, p) {
+    const shared = state.settings && state.settings.sharedLife;
+    return state.players.filter((o) => o.id !== p.id && !(shared && p.team && o.team === p.team) && !VL.isDead(o, state));
+  },
+  // The attack form { to, dmg, cmd, slot, err } brought into range for p: an opponent that can still be
+  // attacked (the only one is preselected), damage 1..99, commander part 0..damage, slot 2 only with two
+  // commanders and a commander part.
+  attackForm(state, p, form = {}) {
+    const clamp = (v, lo, hi, d) => (Number.isInteger(v) ? Math.min(hi, Math.max(lo, v)) : d);
+    const targets = VL.attackTargets(state, p);
+    const to = targets.some((o) => o.id === form.to) ? form.to : targets.length === 1 ? targets[0].id : null;
+    const dmg = clamp(form.dmg, 1, VL.ATTACK_MAX, 1);
+    const cmd = clamp(form.cmd, 0, dmg, 0);
+    return { to, dmg, cmd, slot: p.partner && cmd > 0 && form.slot === 2 ? 2 : 1, err: form.err || '' };
+  },
+  // Open attacks on / by a player, oldest first.
+  attacksOn(state, pid) {
+    return (state.attacks || []).filter((a) => a.to === pid);
+  },
+  attacksBy(state, pid) {
+    return (state.attacks || []).filter((a) => a.from === pid);
+  },
+  // The block form { block, blockCmd, err } brought into range for an attack.
+  blockForm(attack, form = {}) {
+    const clamp = (v, hi) => (Number.isInteger(v) ? Math.min(hi, Math.max(0, v)) : 0);
+    return { block: clamp(form.block, attack.dmg - attack.cmd), blockCmd: clamp(form.blockCmd, attack.cmd), err: form.err || '' };
+  },
+  // What confirming a block costs the defender, as the server applies it: { life, cmd }. The commander
+  // part takes life too when commander damage subtracts life.
+  blockLoss(state, attack, form) {
+    const f = VL.blockForm(attack, form);
+    const cmd = attack.cmd - f.blockCmd;
+    const life = attack.dmg - attack.cmd - f.block + (state.settings.cmdAffectsLife ? cmd : 0);
+    return { life, cmd };
+  },
+  // One line for an open attack, HTML-escaped: "⚔ Anna → Ben: 7 (3 commander)", "(3 from commander 2)" for
+  // the second one; show = 'to' leaves out the attacker ("⚔ Ben: 7 …"), 'from' the defender.
+  attackLine(state, attack, show = 'both') {
+    const name = (id) => { const p = state.players.find((x) => x.id === id); return VL.esc(p ? p.name : '?'); };
+    const who = show === 'to' ? name(attack.to) : show === 'from' ? name(attack.from) : `${name(attack.from)} → ${name(attack.to)}`;
+    const cmd = attack.cmd ? ' ' + VL.esc(I18N.t(attack.slot === 2 ? 'atk.lineCmd2' : 'atk.lineCmd', { n: attack.cmd })) : '';
+    return `\u2694 ${who}: ${attack.dmg}${cmd}`;
+  },
+  // A − / value / + row; key goes into data-<attr>, the value into data-<attr>-val.
+  attackStepHtml(label, attr, key, value, min, max, btn = '') {
+    const b = (d) => `<button type="button" class="cbtn" ${btn} data-${attr}="${key}" data-d="${d}"${(d < 0 ? value <= min : value >= max) ? ' disabled' : ''} aria-label="${VL.esc(label)} ${d < 0 ? '−' : '+'}1">${d < 0 ? '−' : '+'}</button>`;
+    return `<div class="ctr-row atk-row"><span class="ctr-name">${VL.esc(label)}</span>${b(-1)}<span class="cmd-val" data-${attr}-val="${key}">${value}</span>${b(1)}</div>`;
+  },
+  // The attack sheet of player p for a form (see attackForm).
+  attackSheetHtml(state, p, form, btn = '') {
+    const t = I18N.t;
+    const f = VL.attackForm(state, p, form);
+    const chip = (sel, attrs, label, hex) => `<button type="button" class="atk-chip${sel ? ' sel' : ''}" ${btn} ${attrs} aria-pressed="${sel}"${hex ? ` style="--oc:${hex}"` : ''}>${hex ? '<i class="cmd-dot"></i>' : ''}<span class="atk-chip-name">${label}</span></button>`;
+    const targets = VL.attackTargets(state, p);
+    const opps = targets.length
+      ? targets.map((o) => chip(o.id === f.to, `data-atk-to="${VL.esc(o.id)}"`, VL.esc(o.name), VL.colorHex(state, o.color))).join('')
+      : `<p class="cmd-hint">${VL.esc(t('atk.noOpp'))}</p>`;
+    const slots = p.partner && f.cmd > 0
+      ? `<div class="atk-chips atk-slots">${[1, 2].map((n) => chip(f.slot === n, `data-atk-slot="${n}"`, VL.esc(t('atk.slot', { n })))).join('')}</div>` : '';
+    return `<h2 class="atk-title">${VL.esc(t('atk.open'))}</h2>
+      <p class="sheet-sub">${VL.esc(t('atk.opp'))}</p>
+      <div class="atk-chips">${opps}</div>
+      ${VL.attackStepHtml(t('atk.dmg'), 'atk', 'dmg', f.dmg, 1, VL.ATTACK_MAX, btn)}
+      ${VL.attackStepHtml(t('atk.cmd'), 'atk', 'cmd', f.cmd, 0, f.dmg, btn)}
+      ${slots}
+      <p class="error atk-err" role="alert">${VL.esc(f.err)}</p>
+      <div class="atk-actions">
+        <button type="button" class="atk-btn" ${btn} data-atk-act="cancel">${VL.esc(t('dlg.cancel'))}</button>
+        <button type="button" class="atk-btn" ${btn} data-atk-act="send"${f.to ? '' : ' disabled'}>${VL.esc(t('atk.send'))}</button>
+      </div>`;
+  },
+  // The attacker's open attacks, each with Withdraw ('' when there are none).
+  attackOutHtml(state, p, btn = '') {
+    return VL.attacksBy(state, p.id).map((a) => `<div class="atk-out-row"><span class="atk-line">${VL.attackLine(state, a, 'to')} – ${VL.esc(I18N.t('atk.waiting'))}</span>
+      <button type="button" class="atk-btn atk-withdraw" ${btn} data-atk-act="withdraw" data-id="${VL.esc(a.id)}">${VL.esc(I18N.t('atk.withdraw'))}</button></div>`).join('');
+  },
+  // The defender's dialog for an attack and a block form (see blockForm). It has no dismiss: the attack
+  // is answered or withdrawn.
+  // True when a failed answer only means the attack is already gone (answered or withdrawn elsewhere):
+  // `state` is the latest state, `id` the attack the request was about.
+  attackGone(state, r, id) {
+    return !!(r && r.error === 'err.notPossible') && !(state.attacks || []).some((a) => a.id === id);
+  },
+  // opts.undo: show "↶ Undo" (data-blk-act="undo") because the defender has an undoable change of their own,
+  // for example the answer to the attack before this one.
+  blockDialogHtml(state, attack, form, btn = '', opts = {}) {
+    const t = I18N.t;
+    const f = VL.blockForm(attack, form);
+    const from = state.players.find((x) => x.id === attack.from);
+    const params = { name: VL.esc(from ? from.name : '?'), dmg: attack.dmg, cmd: attack.cmd };
+    const text = t(attack.cmd ? 'atk.incoming' : 'atk.incomingPlain', params);
+    const normal = attack.dmg - attack.cmd;
+    const loss = VL.blockLoss(state, attack, f);
+    let label = t('atk.confirmNone');
+    if (loss.life > 0) label = t('atk.confirm', { life: loss.life }) + (loss.cmd > 0 ? t('atk.confirmCmd', { cmd: loss.cmd }) : '');
+    else if (loss.cmd > 0) label = t('atk.confirmCmdOnly', { cmd: loss.cmd });
+    return `<h2 class="atk-title">${VL.esc(t('atk.open'))}</h2>
+      <p class="blk-text">${text}</p>
+      ${normal > 0 ? VL.attackStepHtml(t('atk.block'), 'blk', 'block', f.block, 0, normal, btn) : ''}
+      ${attack.cmd > 0 ? VL.attackStepHtml(t('atk.blockCmd'), 'blk', 'blockCmd', f.blockCmd, 0, attack.cmd, btn) : ''}
+      <p class="error blk-err" role="alert">${VL.esc(f.err)}</p>
+      <button type="button" class="atk-btn blk-confirm" ${btn} data-blk-act="confirm" data-id="${VL.esc(attack.id)}">${VL.esc(label)}</button>
+      ${opts.undo ? `<button type="button" class="atk-btn blk-undo" ${btn} data-blk-act="undo">${VL.esc(t('undo'))}</button>` : ''}`;
+  },
   formatLabel(state) {
     const f = state.formats.find((x) => x.id === state.settings.format);
     return f && f.life ? f.name : I18N.t('fmt.custom', { life: state.settings.startingLife });

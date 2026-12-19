@@ -87,9 +87,9 @@ function lifeGroup(p) {
 }
 // Score changes with an actor `by` (a player id or 'gm') are recorded in state.recent; without one
 // (undo, rules that follow from another change) they are not.
-function addLife(p, delta, by) {
+function addLife(p, delta, by, group) {
   for (const q of lifeGroup(p)) q.life += delta;
-  if (by) recent.record({ pid: p.id, kind: 'life', delta, by });
+  if (by) recent.record({ pid: p.id, kind: 'life', delta, by, group });
 }
 function setLife(p, value, by) {
   const delta = value - p.life;
@@ -116,6 +116,7 @@ function resetScores() {
     for (const c of p.counters) c.value = 0; // own counters stay for the next game
   }
   recent.clear();
+  clearAttacks();
 }
 
 // ---------------------------------------------------------------- poison, commander tax, own counters
@@ -164,10 +165,10 @@ function removeCounter(p, counterId) {
 }
 
 // slot 2 = the opponent's second commander (only if that opponent plays two).
-function changeCmd(target, fromId, delta, slot = 1, by) {
+function changeCmd(target, fromId, delta, slot = 1, by, group) {
   const life = store.state.settings.cmdAffectsLife;
   const applied = applyCmd(target, fromId, delta, slot, life);
-  if (by) recent.record({ pid: target.id, kind: 'cmd', delta: applied, from: fromId, slot, life, by });
+  if (by) recent.record({ pid: target.id, kind: 'cmd', delta: applied, from: fromId, slot, life, by, group });
 }
 // Changes the damage and, with life = true, life by the opposite amount. Returns the change applied.
 function applyCmd(target, fromId, delta, slot, life) {
@@ -212,6 +213,77 @@ function setPartner(p, on) {
     delete q.cmd[`${p.id}:2`];
     if (store.state.settings.cmdAffectsLife) addLife(q, v);
   }
+  pruneAttacks();
+}
+
+// ---------------------------------------------------------------- direct attacks
+// An open attack waits in state.attacks until the defender says how much of it they block (or it is
+// withdrawn). Answering applies the rest through addLife/changeCmd as one undo group of the defender.
+
+const ATTACK_MAX = 99;
+
+// Two players of the same team in Two-Headed Giant.
+const teamMates = (a, b) => store.state.settings.sharedLife && !!a.team && a.team === b.team;
+
+// Eliminated players and a finished game take no part in attacks.
+const outOfGame = (p) => VL.isDead(p, store.state) || !!VL.winner(store.state);
+
+// Returns an error key, or null when the attack was opened. from, to: player ids.
+function attack(from, to, dmg, cmd, slot) {
+  const state = store.state;
+  const a = findPlayer(from);
+  const d = findPlayer(to);
+  if (!state.settings.directAttack || state.phase !== 'running' || !a || !d || a === d || teamMates(a, d)) return 'err.notPossible';
+  if (outOfGame(a) || outOfGame(d)) return 'err.notPossible';
+  if (!Number.isInteger(dmg) || dmg < 1 || dmg > ATTACK_MAX) return 'err.notPossible';
+  if (!Number.isInteger(cmd) || cmd < 0 || cmd > dmg) return 'err.notPossible';
+  if (slot !== 1 && !(slot === 2 && a.partner)) return 'err.notPossible';
+  if (state.attacks.some((x) => x.from === from && x.to === to)) return 'err.attackOpen';
+  state.attacks.push({ id: crypto.randomBytes(4).toString('hex'), from, to, dmg, cmd, slot, at: Date.now() });
+  return null;
+}
+
+// block: of the normal part (dmg − cmd), blockCmd: of the commander part. by: the defender's id or 'gm'.
+// Returns an error key, or null when applied. A second answer finds no attack and is refused.
+function answerAttack(id, block, blockCmd, by) {
+  const state = store.state;
+  const at = state.attacks.find((x) => x.id === id);
+  if (!at) return 'err.notPossible';
+  if (!Number.isInteger(block) || block < 0 || block > at.dmg - at.cmd) return 'err.notPossible';
+  if (!Number.isInteger(blockCmd) || blockCmd < 0 || blockCmd > at.cmd) return 'err.notPossible';
+  const d = findPlayer(at.to);
+  if (!d || !findPlayer(at.from) || (at.slot === 2 && !findPlayer(at.from).partner)) {
+    withdrawAttack(id);
+    return 'err.notPossible';
+  }
+  withdrawAttack(id);
+  const group = crypto.randomBytes(4).toString('hex');
+  const normal = at.dmg - at.cmd - block;
+  const cmd = at.cmd - blockCmd;
+  if (normal > 0) addLife(d, -normal, by, group);
+  if (cmd > 0) changeCmd(d, at.from, cmd, at.slot, by, group);
+  return null;
+}
+
+function withdrawAttack(id) {
+  store.state.attacks = store.state.attacks.filter((x) => x.id !== id);
+}
+
+function clearAttacks() {
+  store.state.attacks = [];
+}
+
+// Drops the attacks that no longer fit: a player left or is out, the game has a winner, they became
+// team mates, the attacker has one commander again, or the mode is off. Runs before every broadcast.
+function pruneAttacks() {
+  const state = store.state;
+  if (!state.attacks || !state.attacks.length) return;
+  state.attacks = state.attacks.filter((x) => {
+    const a = findPlayer(x.from);
+    const d = findPlayer(x.to);
+    return state.settings.directAttack && state.phase === 'running' && a && d && !teamMates(a, d) && (x.slot !== 2 || a.partner)
+      && !outOfGame(a) && !outOfGame(d);
+  });
 }
 
 // ---------------------------------------------------------------- game flow
@@ -270,6 +342,7 @@ function removePlayer(id) {
   if (state.startPlayerId === id) state.startPlayerId = null;
   for (const kind of MARKERS) if (state.markers[kind] === id) setMarker(kind, null);
   recent.forget(id);
+  pruneAttacks();
   syncSeats();
   const t = state.turn;
   const k = t.order.indexOf(id);
@@ -289,6 +362,7 @@ function removePlayer(id) {
 module.exports = {
   initTurns, beginConfirm, restartClock, setCombat, startTurns, stepTurn, seatingChanged,
   addLife, setLife, syncSharedLife, resetScores, changeCmd, setPartner,
+  attack, answerAttack, withdrawAttack, clearAttacks, pruneAttacks,
   changePoison, changeTax, addCounter, changeCounter, removeCounter, revert,
   drawStartPlayer, roll, startGame, removePlayer, MARKERS, setMarker, clearMarkers,
 };

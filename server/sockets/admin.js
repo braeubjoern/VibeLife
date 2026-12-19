@@ -164,6 +164,7 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
       p.team = t;
     }
     if (store.state.phase === 'running') game.syncSharedLife();
+    game.pruneAttacks();
   });
 
   adminOn('admin:life', ({ id, delta, value }) => {
@@ -208,6 +209,14 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
     game.changeCounter(p, counterId, d, 'gm');
   });
 
+  // The game master answers for an absent phone (no block) or withdraws an open attack.
+  adminOn('admin:attackConfirm', ({ id }) => game.answerAttack(id, 0, 0, 'gm'));
+
+  adminOn('admin:attackWithdraw', ({ id }) => {
+    if (!store.state.attacks.some((x) => x.id === id)) return 'err.notPossible';
+    game.withdrawAttack(id);
+  });
+
   adminOn('admin:partner', ({ id, on: two }) => {
     const p = findPlayer(id);
     if (!p) return 'err.playerNotFound';
@@ -215,7 +224,7 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
   });
 
   // ---------- settings
-  adminOn('admin:settings', ({ format, startingLife, sharedLife, cmdAffectsLife, autoStart, animations, turnTimer, language, mdnsName: name }) => {
+  adminOn('admin:settings', ({ format, startingLife, sharedLife, cmdAffectsLife, autoStart, animations, turnTimer, language, directAttack, mdnsName: name }) => {
     const state = store.state;
     // Local name in the network: '' = off, null = back to the default (MDNS_NAME).
     if (name !== undefined) {
@@ -272,5 +281,7 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
     if (cmdAffectsLife !== undefined) state.settings.cmdAffectsLife = !!cmdAffectsLife;
     if (autoStart !== undefined) state.settings.autoStart = !!autoStart;
     if (animations !== undefined) state.settings.animations = !!animations;
+    if (directAttack !== undefined) state.settings.directAttack = !!directAttack;
+    game.pruneAttacks(); // mode off, or a shared-life change that makes opponents team mates
   });
 };

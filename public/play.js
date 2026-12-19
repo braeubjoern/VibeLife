@@ -38,6 +38,7 @@
   function show(id) {
     const changed = $(id).classList.contains('hidden');
     screens.forEach((s) => $(s).classList.toggle('hidden', s !== id));
+    if (id !== 'gameScreen') resetAttack(); // sheet and dialog belong to the game screen
     if (changed) window.scrollTo(0, 0); // a new screen starts at the top
   }
 
@@ -402,6 +403,7 @@
     });
     renderCounters(p);
     syncUndo();
+    syncAttack(p);
     const mkHtml = VL.markersHtml(state, p);
     if ($('gMk').dataset.html !== mkHtml) { $('gMk').dataset.html = mkHtml; $('gMk').innerHTML = mkHtml; }
     const maxCmd = Math.max(0, ...Object.values(p.cmd));
@@ -436,8 +438,10 @@
     const p = state && me();
     const e = p && state.phase === 'running' ? VL.undoEntry(state, p.id, Date.now() + clockOffset, undone) : null;
     $('undoBtn').classList.toggle('off', !e);
+    // The block dialog covers the button: it carries its own Undo while one is possible.
+    if (!!e !== blkUndo && !$('blkBox').classList.contains('hidden')) syncAttack(me());
   }
-  $('undoBtn').onclick = () => {
+  function doUndo() {
     const e = VL.undoEntry(state, me().id, Date.now() + clockOffset, undone);
     buzz();
     socket.emit('player:undo', {}, (r) => {
@@ -447,7 +451,8 @@
       }
       syncUndo();
     });
-  };
+  }
+  $('undoBtn').onclick = doUndo;
   setInterval(syncUndo, 250);
   // Dice and coin: the sheet closes after a roll; the latest roll (anyone's) is shown for 5 s.
   const diceSheet = (on) => $('diceSheet').classList.toggle('hidden', !on);
@@ -488,6 +493,123 @@
       if (r && r.ok) $('ctrName').value = '';
     });
   };
+
+  // ---------- direct attack
+  // The sheet (attacker) and the dialog (defender) are rebuilt from VL markup; the form objects live here.
+  let atkForm = null; // the open sheet's form, null = closed
+  let blkForm = { id: null }; // the dialog's form for the attack it shows
+  let blkUndo = false; // the dialog shows its own Undo
+  let blkBusy = false; // a confirm is on its way
+  const attackOn = () => !!state && state.settings.directAttack && state.phase === 'running';
+  // Replaces el's content when it changed and keeps the focus on the same button.
+  function setHtml(el, html) {
+    if (el.dataset.html === html) return;
+    el.dataset.html = html;
+    VL.replaceKeepFocus(el, html);
+  }
+  function showError(msg) {
+    $('undoErr').textContent = msg;
+    setTimeout(() => { $('undoErr').textContent = ''; }, 3000);
+  }
+  // Leaving the game screen: no sheet, no dialog (and no Tab trap from it).
+  function resetAttack() {
+    atkForm = null;
+    blkForm = { id: null };
+    blkBusy = false;
+    $('atkSheet').classList.add('hidden');
+    $('blkBox').classList.add('hidden');
+  }
+  function syncAttack(p) {
+    const on = attackOn() && !!p;
+    // Eliminated players and a finished game take no part (the server refuses and drops their attacks).
+    const canAttack = on && !VL.winner(state) && !VL.isDead(p, state);
+    $('atkBtn').classList.toggle('hidden', !canAttack);
+    setHtml($('atkOut'), on ? VL.attackOutHtml(state, p) : '');
+    // The sheet
+    if (!canAttack) atkForm = null;
+    $('atkSheet').classList.toggle('hidden', !atkForm);
+    if (atkForm) { atkForm = VL.attackForm(state, p, atkForm); setHtml($('atkCard'), VL.attackSheetHtml(state, p, atkForm)); }
+    // The dialog: open attacks on this player, oldest first.
+    const at = on ? VL.attacksOn(state, p.id)[0] : null;
+    $('blkBox').classList.toggle('hidden', !at);
+    if (!at) { blkForm = { id: null }; blkBusy = false; return; }
+    const fresh = blkForm.id !== at.id;
+    if (fresh) { blkForm = { id: at.id }; blkBusy = false; buzz([80, 60, 80]); }
+    blkForm = { ...VL.blockForm(at, blkForm), id: at.id };
+    const ue = state.phase === 'running' ? VL.undoEntry(state, p.id, Date.now() + clockOffset, undone) : null;
+    blkUndo = !!ue;
+    setHtml($('blkCard'), VL.blockDialogHtml(state, at, blkForm, '', { undo: blkUndo }));
+    $('blkCard').querySelector('.blk-confirm').disabled = blkBusy;
+    if (fresh) $('blkCard').querySelector('.blk-confirm').focus();
+  }
+  const closeSheet = () => { atkForm = null; syncAttack(me()); };
+  $('atkBtn').onclick = () => { buzz(); atkForm = {}; $('atkCard').dataset.html = ''; syncAttack(me()); };
+  $('atkSheet').addEventListener('click', (e) => {
+    if (e.target === $('atkSheet')) return closeSheet();
+    const b = e.target.closest('button');
+    if (!b || b.disabled || !atkForm) return;
+    const d = b.dataset;
+    buzz();
+    if (d.atkTo) atkForm.to = d.atkTo;
+    else if (d.atk) atkForm[d.atk] += Number(d.d);
+    else if (d.atkSlot) atkForm.slot = Number(d.atkSlot);
+    else if (d.atkAct === 'cancel') return closeSheet();
+    else if (d.atkAct === 'send') {
+      const f = atkForm;
+      b.disabled = true;
+      socket.emit('player:attack', { to: f.to, dmg: f.dmg, cmd: f.cmd, slot: f.slot }, (r) => {
+        if (r && r.ok) return closeSheet();
+        if (atkForm) atkForm.err = I18N.err(r || { error: 'err.notPossible' });
+        $('atkCard').dataset.html = '';
+        syncAttack(me());
+      });
+      return;
+    }
+    atkForm.err = '';
+    syncAttack(me());
+  });
+  $('atkOut').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-atk-act="withdraw"]');
+    if (!b) return;
+    buzz();
+    b.disabled = true;
+    socket.emit('player:attackWithdraw', { id: b.dataset.id }, (r) => {
+      if (!(r && r.ok) && !VL.attackGone(state, r, b.dataset.id)) { b.disabled = false; showError(I18N.err(r || {})); }
+    });
+  });
+  $('blkCard').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled || !blkForm.id) return;
+    const d = b.dataset;
+    buzz();
+    if (d.blk) { blkForm[d.blk] += Number(d.d); blkForm.err = ''; return syncAttack(me()); }
+    if (d.blkAct === 'undo') return doUndo();
+    if (d.blkAct !== 'confirm') return;
+    blkBusy = true;
+    b.disabled = true;
+    const id = blkForm.id;
+    socket.emit('player:block', { id, block: blkForm.block, blockCmd: blkForm.blockCmd }, (r) => {
+      if (r && r.ok) return; // stays disabled until the state without this attack arrives
+      blkBusy = false;
+      if (blkForm.id === id) blkForm.err = I18N.err(r || { error: 'err.notPossible' });
+      syncAttack(me());
+    });
+  });
+  document.addEventListener('keydown', (e) => {
+    // The dialog has no dismiss; Tab stays inside it.
+    if (!$('blkBox').classList.contains('hidden')) {
+      if (e.key !== 'Tab') return;
+      const btns = [...$('blkCard').querySelectorAll('button:not(:disabled)')];
+      if (!btns.length) return;
+      const k = btns.indexOf(document.activeElement);
+      if (k === -1 || (e.shiftKey ? k === 0 : k === btns.length - 1)) {
+        e.preventDefault();
+        btns[e.shiftKey ? btns.length - 1 : 0].focus();
+      }
+      return;
+    }
+    if (e.key === 'Escape' && atkForm) closeSheet();
+  });
 
   // "I play two commanders": in the lobby and during the game.
   function syncPartnerToggles() {

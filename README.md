@@ -29,6 +29,7 @@ The phone also has the other things that come up at the table:
 
 - **Counters**: poison, commander tax and up to three counters of your own, such as energy.
 - **👑 Monarch** and **🏰 Initiative**: tap to take the marker, and everyone sees who holds it.
+- **⚔ Direct attack** (optional mode): send damage, part of it commander damage, to an opponent, who says how much they block.
 - **🎲 Dice**: roll a D6 or a D20, or flip a coin. The TV shows the result to everyone.
 
 <p align="center">

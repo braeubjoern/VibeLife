@@ -34,6 +34,8 @@ During a game:
 - **Back to lobby** resets all points. The players stay joined.
 - **Roll** with **D6**, **D20** and **Coin** rolls a die or flips a coin for the game master. The
   dashboard shows the result.
+- **Open attacks** (only with **Direct attack** on, while attacks wait for an answer): each one has
+  **Confirm without block** (the damage applies in full, for a phone that is away) and **Withdraw**.
 
 ### Players
 
@@ -82,6 +84,8 @@ With the turn timer:
 - **Draw the starting player automatically** (on by default). Turned off, a game starts without a
   starting player.
 - **Commander damage also reduces life** (on by default).
+- **Direct attack** (off by default): players can send damage to an opponent, who says how much of it
+  they block (see [Phones](#during-the-game)). Turning it off withdraws all open attacks.
 - **Two-Headed Giant: team mates share one life total**. The Two-Headed Giant formats turn it on.
   You can also switch it by hand, and the format then becomes custom. Every life change of a player,
   commander damage included, applies to the whole team. Assign teams under **Players**. The console
@@ -136,6 +140,18 @@ At the top is a strip with everyone's life total. Your own life sits big in the 
 - **Commander damage**: the damage you received from each opponent's commander, with − and +
   buttons. The heading shows the highest value, such as "highest 6/21". **I play two commanders**
   gives your opponents a second counter for your second commander.
+- **⚔ Attack** (only with **Direct attack** on in the game settings) sits below the life buttons.
+  The sheet asks for the opponent, the damage (1 to 99) and how much of it is commander damage.
+  With two commanders you also pick which one dealt it. **Attack** sends it, **Cancel** closes the
+  sheet. Your open attacks are listed below the button, each with **Withdraw**. The opponent gets a
+  dialog with **Blocked damage** and **Blocked commander damage**. The confirm button shows the
+  result live, such as "Confirm: −4 life +2 commander damage", or "Confirm: no damage" when
+  everything is blocked. The dialog has no close button: the attack is answered or withdrawn.
+  Commander damage also takes life while **Commander damage also reduces life** is on. **↶ Undo**
+  on the defender's phone takes back the whole attack. Rules: one open attack per attacker and
+  defender; not on yourself, a team mate (Two-Headed Giant) or a player who is out; none after the
+  game is won. A new game, **Back to lobby**, **Reset everything** and a player leaving drop the
+  open attacks they belong to.
 - **Counters**: **Poison ☠**, **Commander tax** in steps of 2 (one per commander) and up to 3
   counters of your own. Type a name such as "Energy" and tap **+ Counter**. **×** removes one.
   A new game sets all of them to 0 and keeps your own counters.
@@ -152,7 +168,8 @@ A phone starts with one player. **+ Add another player on this device** (before 
 lobby) adds more, up to 4. Each new player joins on their own page in full size.
 
 Afterwards `/play` shows the **table**: one panel per player (two halves, or quarters for 3 or 4
-players). Each panel has its own login, life buttons and **↶ Undo**. **⚔ Commander** opens a sheet
+players). Each panel has its own login, life buttons and **↶ Undo**. With **Direct attack** on, **⚔ Attack**
+and the block dialog appear inside the panel as well. **⚔ Commander** opens a sheet
 inside the panel with commander damage, the two-commanders switch, the markers, the dice and the
 counters. All panels start upright. **⟲** turns a panel around for a player sitting opposite.
 
@@ -184,6 +201,8 @@ Each tile shows:
   next to the name.
 - **👑 Monarch** and **🏰 Initiative** for the player who holds them, and **Starting player** or
   **▶ Turn**.
+- An open attack on the player, until it is answered: "⚔ Anna 7 · 3C" (7 damage, 3 of it commander
+  damage), "+1" when another attack waits. It replaces the latest change.
 - The latest change, for 4 seconds: "−5", "+3 ⚔ Thorin" (commander damage from Thorin), "+1 ☠",
   "+2 Tax" or the name of a counter, with "· GM" when the console made it. Taps within 3 seconds
   count as one change.

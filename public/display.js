@@ -110,7 +110,8 @@
   // The change badge on a tile goes away 4 s after the change (a new state brings the next one).
   setInterval(() => {
     const now = Date.now() + clockOffset;
-    document.querySelectorAll('.tile-chg').forEach((el) => { if (now - Number(el.dataset.at) > VL.CHANGE_BADGE_MS) el.remove(); });
+    // the open-attack badge (.tile-atk) has no data-at and stays until the attack is answered
+    document.querySelectorAll('.tile-chg:not(.tile-atk)').forEach((el) => { if (now - Number(el.dataset.at) > VL.CHANGE_BADGE_MS) el.remove(); });
   }, 250);
 
   // Back in the lobby (reset, "Back to lobby"): nothing of the last game may stay on screen.
@@ -234,7 +235,20 @@
         return pill('monarch', '👑') + pill('initiative', '🏰');
       };
       // Last change of a player, only while it is young. Only the name may be cut when the tile is narrow; the full text is the title.
+      // An open direct attack on the player replaces it: "⚔ Anna 7 · 3C" (3 of it commander damage), "+1" for more.
+      const attackBadge = (pid) => {
+        const list = VL.attacksOn(state, pid);
+        if (!list.length) return '';
+        const a = list[0];
+        const from = state.players.find((x) => x.id === a.from);
+        const amount = ` ${a.dmg}${a.cmd ? ` \u00b7 ${a.cmd}C` : ''}`;
+        const more = list.length > 1 ? `<span class="atk-n"> +${list.length - 1}</span>` : '';
+        const title = list.map((x) => VL.attackLine(state, x, 'from')).join('; ');
+        return `<span class="tile-chg tile-atk" title="${title.replace(/"/g, '&quot;')}"><span class="atk-top"><span class="atk-i">\u2694</span><span class="chg-n"> ${VL.esc(from ? from.name : '?')}</span>${more}</span><span class="atk-v">${amount}</span></span>`;
+      };
       const changeBadge = (pid) => {
+        const atk = attackBadge(pid);
+        if (atk) return atk;
         const e = VL.badgeEntry(state, pid, Date.now() + clockOffset);
         if (!e) return '';
         const { lead, name, gm } = VL.changeParts(state, e);

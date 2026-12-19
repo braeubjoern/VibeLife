@@ -152,6 +152,12 @@ window.VLConsole = {
       }
 
       const running = page.state.phase === 'running';
+      // Open direct attacks: the game master can answer for an absent phone or take an attack back.
+      const atkList = () => (page.state.attacks || []).length
+        ? `<div class="adm-atks">${page.state.attacks.map((a) => `<div class="adm-atk-row"><span class="atk-line">${VL.attackLine(page.state, a, 'both')}</span>
+            <span class="adm-atk-btns"><button type="button" class="btn" data-atk-gm="confirm" data-id="${VL.esc(a.id)}">${t('atk.confirmGm')}</button>
+            <button type="button" class="btn" data-atk-gm="withdraw" data-id="${VL.esc(a.id)}">${t('atk.withdraw')}</button></span></div>`).join('')}</div>`
+        : '';
       const actions = running
         ? [
             ['admin:rerollStart', t(page.state.startPlayerId ? 'act.reroll' : 'act.draw'), '', null],
@@ -163,10 +169,24 @@ window.VLConsole = {
           ];
       $('adminActions').innerHTML = actions
         .map(([ev, label, cls, conf], i) => `<button class="btn ${cls}" data-act="${i}" ${ev === 'admin:start' && !page.state.players.length ? 'disabled' : ''}>${label}</button>`)
-        .join('') + (running ? `<div class="adm-dice"><span class="hint">${t('dice.title')}</span> ${VL.diceHtml()}</div>` : '') + `<p class="hint adm-phase">${t(running ? 'adm.phaseRunning' : 'adm.phaseLobby')}</p>`;
+        .join('') + (running ? atkList() : '') + (running ? `<div class="adm-dice"><span class="hint">${t('dice.title')}</span> ${VL.diceHtml()}</div>` : '') + `<p class="hint adm-phase">${t(running ? 'adm.phaseRunning' : 'adm.phaseLobby')}</p>`;
       $('adminActions').querySelectorAll('[data-act]').forEach((b) => {
         const [ev, , , conf] = actions[Number(b.dataset.act)];
         b.onclick = () => send(ev, {}, conf);
+      });
+      $('adminActions').querySelectorAll('[data-atk-gm]').forEach((b) => {
+        b.onclick = () => {
+          // One answer per attack: both buttons stay off until the next state (a double click must not send twice).
+          const row = b.closest('.adm-atk-row');
+          row.querySelectorAll('[data-atk-gm]').forEach((x) => { x.disabled = true; });
+          socket.emit(b.dataset.atkGm === 'confirm' ? 'admin:attackConfirm' : 'admin:attackWithdraw', { id: b.dataset.id }, (r) => {
+            if (r && r.ok) return;
+            // Already answered or withdrawn elsewhere: nothing to report.
+            const gone = VL.attackGone(page.state, r, b.dataset.id);
+            if (!gone) { $('adminError').textContent = I18N.err(r); row.querySelectorAll('[data-atk-gm]').forEach((x) => { x.disabled = false; }); }
+            if (r && r.error === 'err.noAdmin') { isAdmin = false; sessionStorage.removeItem('vl-pin'); renderAdmin(); }
+          });
+        };
       });
       $('adminActions').querySelectorAll('[data-roll]').forEach((b) => { b.onclick = () => send('admin:roll', { kind: b.dataset.roll }); });
       $('logoutBtn').onclick = () => {
@@ -195,6 +215,8 @@ window.VLConsole = {
       $('setAutoStart').onchange = (e) => send('admin:settings', { autoStart: e.target.checked });
       $('setCmdLife').checked = page.state.settings.cmdAffectsLife;
       $('setCmdLife').onchange = (e) => send('admin:settings', { cmdAffectsLife: e.target.checked });
+      $('setDirectAttack').checked = !!page.state.settings.directAttack;
+      $('setDirectAttack').onchange = (e) => send('admin:settings', { directAttack: e.target.checked });
       $('setAnim').checked = page.state.settings.animations !== false;
       $('setAnim').onchange = (e) => send('admin:settings', { animations: e.target.checked });
       const tt = page.state.settings.turnTimer;

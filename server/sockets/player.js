@@ -163,6 +163,35 @@ module.exports = ({ io, socket, on, ack, currentPlayer, removePlayer }) => {
     broadcast();
   });
 
+  // Direct attack: send damage (part of it commander damage) to an opponent; the opponent answers with a block.
+  on('player:attack', (data, cb) => {
+    const p = currentPlayer();
+    const d = data || {};
+    const err = p ? game.attack(p.id, d.to, d.dmg, d.cmd === undefined ? 0 : d.cmd, d.slot === undefined ? 1 : d.slot) : 'err.notPossible';
+    if (err) return ack(cb, { error: err });
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  on('player:attackWithdraw', (data, cb) => {
+    const p = currentPlayer();
+    const at = p && store.state.attacks.find((x) => x.id === (data && data.id));
+    if (!at || at.from !== p.id) return ack(cb, { error: 'err.notPossible' });
+    game.withdrawAttack(at.id);
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  on('player:block', (data, cb) => {
+    const p = currentPlayer();
+    const d = data || {};
+    const at = p && store.state.attacks.find((x) => x.id === d.id);
+    const err = at && at.to === p.id ? game.answerAttack(at.id, d.block, d.blockCmd, p.id) : 'err.notPossible';
+    if (err) return ack(cb, { error: err });
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
   // Reverts the player's own latest score change (recent.js: only within 10 s).
   on('player:undo', (_d, cb) => {
     const p = currentPlayer();

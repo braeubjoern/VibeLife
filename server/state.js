@@ -16,7 +16,7 @@ function freshState() {
     version: VERSION, // server version that wrote this state
     phase: 'lobby', // 'lobby' | 'running'
     // turnTimer: null = no turn tracking, 0 = turns without time limit, otherwise seconds per turn
-    settings: { format: 'commander', startingLife: 40, sharedLife: false, cmdAffectsLife: true, autoStart: true, animations: true, turnTimer: null, language: 'en' },
+    settings: { format: 'commander', startingLife: 40, sharedLife: false, cmdAffectsLife: true, autoStart: true, animations: true, turnTimer: null, language: 'en', directAttack: false },
     // cmd: damage received per opposing commander; key fromId = first commander, fromId + ':2' = second
     // (only for an opponent with partner = true, i.e. two commanders)
     players: [], // { id, token, name, color, team (1..MAX_TEAMS or null), partner, life, cmd: { [key]: n } }
@@ -30,6 +30,8 @@ function freshState() {
     recent: [],
     // The latest dice or coin roll { id, kind, result, by, at } or null (see game.roll).
     roll: null,
+    // Open direct attacks { id, from, to, dmg, cmd, slot, at } waiting for the defender's block (see game.attack).
+    attacks: [],
     turn: freshTurn(),
   };
 }
@@ -58,11 +60,14 @@ function loadState() {
     if (settings.mdnsName !== undefined && (typeof settings.mdnsName !== 'string' || mdnsName(settings.mdnsName) === null)) delete settings.mdnsName;
     settings.sharedLife = !!settings.sharedLife;
     settings.autoStart = settings.autoStart !== false;
+    settings.directAttack = !!settings.directAttack;
     delete settings.seatsPerDevice; // old setting: players now add seats on their phone themselves
     const st = { ...base, ...s, settings };
     st.markers = { ...base.markers, ...(s.markers || {}) }; // sessions saved before the markers existed
     if (!Array.isArray(st.recent)) st.recent = []; // sessions saved before changes were recorded
     if (!st.roll || typeof st.roll !== 'object') st.roll = null; // sessions saved before rolls existed
+    // sessions saved before direct attacks existed; malformed entries are dropped
+    st.attacks = Array.isArray(s.attacks) ? s.attacks.filter((a) => a && typeof a.id === 'string' && typeof a.from === 'string' && typeof a.to === 'string') : [];
     syncSeats(st);
     for (const p of st.players) if (!AVATAR_IDS.has(p.avatar)) p.avatar = freeAvatar(st);
     for (const p of st.players) {

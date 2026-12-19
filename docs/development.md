@@ -9,7 +9,7 @@ server/
   config.js           environment variables, limits, colours
   gamemodes.js        reads gamemodes/
   state.js            game state: fresh state, load/save, player helpers
-  game.js             game rules: turns, life, commander damage, poison, tax, counters, markers, dice
+  game.js             game rules: turns, life, commander damage, poison, tax, counters, markers, dice, direct attacks
   recent.js           the last score changes (dashboard badges) and undo
   broadcast.js        publicState() and broadcast() to all clients
   clients.js          connected players, one-time codes for "New device"
@@ -97,13 +97,14 @@ so other modules always read it through `store`. The main fields:
 | Field | Contents |
 |-------|----------|
 | `phase` | `'lobby'` or `'running'` |
-| `settings` | `format`, `startingLife`, `sharedLife`, `cmdAffectsLife`, `autoStart`, `animations`, `turnTimer` (`null` = off, `0` = no limit, else seconds), `language`, `mdnsName` |
+| `settings` | `format`, `startingLife`, `sharedLife`, `cmdAffectsLife`, `autoStart`, `animations`, `turnTimer` (`null` = off, `0` = no limit, else seconds), `language`, `directAttack`, `mdnsName` |
 | `players` | `id`, `token`, `name`, `color`, `avatar`, `team`, `partner` (two commanders), `life`, `cmd`, `poison`, `tax`, `counters` |
 | `startPlayerId`, `round` | starting player; `round` counts the starts, so displays play the draw animation once |
 | `table` | `shape` and one seat per player (`x`, `y` from 0 to 1, `pid`) |
 | `turn` | `status` (`off`, `seating`, `confirm`, `running`), `order`, `confirmed`, `active`, `startedAt`, `combatAt`, `number`, `issue` |
 | `markers` | `monarch`, `initiative`: player id or `null` |
 | `recent` | the last 20 score changes, newest last (see below) |
+| `attacks` | open direct attacks `{ id, from, to, dmg, cmd, slot, at }`, oldest first (see below) |
 | `roll` | the latest roll `{ id, kind, result, by, at }` or `null` |
 
 - `cmd` maps an opponent's id to the damage received from their commander. `<id>:2` is their second
@@ -112,6 +113,16 @@ so other modules always read it through `store`. The main fields:
   that a player or the console (`by: 'gm'`) made. Taps of the same kind on the same target within
   3 s merge into one entry. The dashboard shows an entry for 4 s. `player:undo` reverts the
   player's own newest entry if it is at most 10 s old (the phone offers it for 8 s).
+- Direct attack (`settings.directAttack`, off by default): `player:attack` adds an entry to `attacks`
+  (`game.attack()`): `dmg` 1–99, `cmd` 0..`dmg` of it commander damage, `slot` 2 only with a partner.
+  One open attack per `from`→`to`; refused for yourself, team mates in shared life, eliminated players,
+  outside a running game and after a win. `player:block` (`block`, `blockCmd`) answers it
+  (`game.answerAttack()`): it removes the entry first, so a second answer finds nothing and is refused,
+  then applies the unblocked rest through `addLife` and `changeCmd` with `by` = the defender
+  (`'gm'` for `admin:attackConfirm`). Both `recent` entries get the same `group`: groups never merge
+  with taps and `player:undo` reverts the whole group. `pruneAttacks()` runs in `broadcast()` and drops
+  attacks that no longer fit (player left or out, game won, team change, mode off); a new game, back to
+  lobby and reset clear them. Older saved sessions load with `attacks: []`.
 - `roll.by` is a player id or `'gm'`. Each roll gets a higher `id`, so a page animates it only once.
   A player can roll once every 2 s.
 - `publicState()` (`server/broadcast.js`) is sent as `state` to everyone: the fields above without
@@ -125,9 +136,9 @@ Events, as handled in `server/sockets/`:
 
 | Sender | Events |
 |--------|--------|
-| Phone | `player:hello`, `player:claim`, `player:join`, `player:update`, `player:leave`, `player:partner`; in the game: `player:life` (±1, ±5), `player:cmd` (±1, `slot` 2 = second commander), `player:poison` (±1), `player:tax` (±2, `slot`), `player:counter` (±1), `player:undo`, `player:marker` (`kind`, `on`), `player:roll` (`d6`, `d20`, `coin`; also in the lobby); own counters (also in the lobby): `player:counterAdd`, `player:counterRemove`; turns: `player:confirmOrder`, `player:combat`, `player:endTurn` |
+| Phone | `player:hello`, `player:claim`, `player:join`, `player:update`, `player:leave`, `player:partner`; in the game: `player:life` (±1, ±5), `player:cmd` (±1, `slot` 2 = second commander), `player:poison` (±1), `player:tax` (±2, `slot`), `player:counter` (±1), `player:undo`, `player:attack` (`to`, `dmg`, `cmd`, `slot`), `player:attackWithdraw` (`id`), `player:block` (`id`, `block`, `blockCmd`), `player:marker` (`kind`, `on`), `player:roll` (`d6`, `d20`, `coin`; also in the lobby); own counters (also in the lobby): `player:counterAdd`, `player:counterRemove`; turns: `player:confirmOrder`, `player:combat`, `player:endTurn` |
 | Dashboard | `display:hello` |
-| Game master | `admin:auth`, `admin:setupPin` (first start, local only); after the login: `admin:changePin`, `admin:log`, `admin:claimCode`, `admin:restore`, `admin:start`, `admin:restart`, `admin:rerollStart`, `admin:toLobby`, `admin:resetAll`, `admin:settings`, `admin:edit`, `admin:team`, `admin:kick`, `admin:life`, `admin:cmd`, `admin:poison`, `admin:tax`, `admin:counter`, `admin:partner`, `admin:marker` (`id` `null` = nobody), `admin:roll`, `admin:seat`, `admin:seatPos`, `admin:table`, `admin:turn` |
+| Game master | `admin:auth`, `admin:setupPin` (first start, local only); after the login: `admin:changePin`, `admin:log`, `admin:claimCode`, `admin:restore`, `admin:start`, `admin:restart`, `admin:rerollStart`, `admin:toLobby`, `admin:resetAll`, `admin:settings`, `admin:edit`, `admin:team`, `admin:kick`, `admin:life`, `admin:cmd`, `admin:poison`, `admin:tax`, `admin:counter`, `admin:partner`, `admin:marker` (`id` `null` = nobody), `admin:attackConfirm` (`id`), `admin:attackWithdraw` (`id`), `admin:roll`, `admin:seat`, `admin:seatPos`, `admin:table`, `admin:turn` |
 | Server | `state`, `claimed`, `replaced`, `kicked`, `resession`, `admin:revoked` |
 
 While a saved session waits for the restore decision, the console's game actions are refused with
@@ -197,14 +208,14 @@ npm run test:all                 # both
 
 | File | Covers |
 |------|--------|
-| `test/unit.test.js` | `public/common.js` (elimination incl. poison, winner, table, timer, counters, change and roll texts, default names), avatars, translations complete in EN and DE, license files up to date |
-| `test/server.test.js` | Rules over Socket.IO: join limits, start, life, commander damage, two commanders, poison, commander tax, own counters, markers, recorded changes and undo, dice, reconnect, claim QR, game master actions, settings, turns, restart and restore, new session after an update |
+| `test/unit.test.js` | `public/common.js` (elimination incl. poison, winner, table, timer, counters, change and roll texts, attack forms and texts, default names), avatars, translations complete in EN and DE, license files up to date |
+| `test/server.test.js` | Rules over Socket.IO: join limits, start, life, commander damage, two commanders, poison, commander tax, own counters, markers, recorded changes and undo, dice, direct attacks (rules, block, undo group, cleanup, restored sessions), reconnect, claim QR, game master actions, settings, turns, restart and restore, new session after an update |
 | `test/runtime.test.js` | The pruned app (only the shipped dependency files) passes the server and security tests |
 | `test/log.test.js` | Action log: IP, player, event and result per line, no secrets, rotation at the size limit with at most 10 files |
 | `test/security.test.js` | Headers, foreign origin and host names, PIN lockout, first PIN only locally, `INITIAL_PIN`, changing the PIN, hostile payloads, flood limit, oversized messages, file rights |
 | `test/gamemodes.test.js` | Bundled game modes, `GAMEMODES_DIR`, invalid and missing mode files |
 | `test/mdns.test.js` | Local name, name conflicts (`name-2`), name from the console, service announcement `_vibelife._tcp` |
-| `test/e2e/browser.test.js` | Full game in Chromium, device switch, two commanders, shared phone (table), counters, markers, change badges and undo, dice, turn timer, join form, leaving the lobby, install hint, About and Console links, console PIN and firewall hint, reload after an update; fails on script errors or CSP violations |
+| `test/e2e/browser.test.js` | Full game in Chromium, device switch, two commanders, shared phone (table), counters, markers, change badges and undo, dice, direct attack (phone, table view, dashboard, console), turn timer, join form, leaving the lobby, install hint, About and Console links, console PIN and firewall hint, reload after an update; fails on script errors or CSP violations |
 
 Every test starts its own server (`test/helpers.js`) on a free port with a temporary state folder.
 `CHROMIUM_PATH` points the browser tests at another Chromium binary.
