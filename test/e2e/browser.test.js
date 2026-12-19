@@ -948,6 +948,27 @@ test('direct attack: send, block, undo', { skip }, () => run(async () => {
   await ben.waitForSelector('#blkBox.hidden', { state: 'attached' });
   assert.equal(await ben.textContent('#gLife'), '40');
 
+  // Ben asks to cancel; Anna declines, then accepts when he asks again.
+  await anna.click('#atkBtn');
+  await anna.click(`#atkSheet [data-atk-to="${benId}"]`);
+  await anna.click('#atkSheet [data-atk-act="send"]');
+  await ben.waitForSelector('#blkBox:not(.hidden)');
+  const askCancel = '#blkBox [data-blk-act="cancel"]';
+  assert.equal((await ben.textContent(askCancel)).trim(), 'Ask to cancel');
+  await ben.click(askCancel);
+  await ben.waitForFunction(() => /Waiting for Anna to agree/.test(document.querySelector('#blkBox').textContent));
+  assert.ok(await ben.$eval(askCancel, (b) => b.disabled), 'asked once');
+  await anna.waitForFunction(() => /Ben asks to cancel/.test(document.querySelector('#atkOut').textContent));
+  assert.equal((await anna.textContent('#atkOut [data-atk-act="withdraw"]')).trim(), 'Cancel attack');
+  await anna.click('#atkOut [data-atk-act="keep"]');
+  await ben.waitForFunction(() => !/Waiting for Anna/.test(document.querySelector('#blkBox').textContent));
+  await ben.waitForSelector(`${askCancel}:not([disabled])`);
+  await ben.click(askCancel);
+  await anna.waitForSelector('#atkOut [data-atk-act="keep"]');
+  await anna.click('#atkOut [data-atk-act="withdraw"]');
+  await ben.waitForSelector('#blkBox.hidden', { state: 'attached' });
+  assert.equal(await ben.textContent('#gLife'), '40');
+
   // Back to the lobby with the dialog open: it goes with the game screen (no Tab trap left behind).
   await anna.click('#atkBtn');
   await anna.click(`#atkSheet [data-atk-to="${benId}"]`);

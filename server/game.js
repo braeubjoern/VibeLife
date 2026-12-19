@@ -244,7 +244,7 @@ function attack(from, to, dmg, cmd, slot) {
   if (!Number.isInteger(cmd) || cmd < 0 || cmd > dmg) return 'err.notPossible';
   if (slot !== 1 && !(slot === 2 && a.partner)) return 'err.notPossible';
   if (state.attacks.some((x) => x.from === from && x.to === to)) return 'err.attackOpen';
-  state.attacks.push({ id: crypto.randomBytes(4).toString('hex'), from, to, dmg, cmd, slot, at: Date.now() });
+  state.attacks.push({ id: crypto.randomBytes(4).toString('hex'), from, to, dmg, cmd, slot, at: Date.now(), cancel: false });
   return null;
 }
 
@@ -274,6 +274,22 @@ function answerAttack(id, block, blockCmd, by) {
     const e = state.recent.find((x) => x.group === group);
     if (e) e.monarch = at.from;
   }
+  return null;
+}
+
+// The defender asks to cancel an attack (cancel: true). Only the attacker can accept (withdraw) or
+// decline (keepAttack); meanwhile the defender can still answer with a block.
+function askCancelAttack(id, by) {
+  const at = store.state.attacks.find((x) => x.id === id);
+  if (!at || at.to !== by || at.cancel) return 'err.notPossible';
+  at.cancel = true;
+  return null;
+}
+
+function keepAttack(id, by) {
+  const at = store.state.attacks.find((x) => x.id === id);
+  if (!at || at.from !== by || !at.cancel) return 'err.notPossible';
+  at.cancel = false;
   return null;
 }
 
@@ -374,7 +390,7 @@ function removePlayer(id) {
 module.exports = {
   initTurns, beginConfirm, restartClock, setCombat, startTurns, stepTurn, seatingChanged,
   addLife, setLife, syncSharedLife, resetScores, changeCmd, setPartner,
-  attack, answerAttack, withdrawAttack, clearAttacks, pruneAttacks,
+  attack, answerAttack, askCancelAttack, keepAttack, withdrawAttack, clearAttacks, pruneAttacks,
   changePoison, changeTax, addCounter, changeCounter, removeCounter, revert,
   drawStartPlayer, roll, startGame, removePlayer, MARKERS, setMarker, clearMarkers,
 };

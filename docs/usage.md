@@ -148,6 +148,8 @@ At the top is a strip with everyone's life total. Your own life sits big in the 
   dialog with **Blocked damage** and **Blocked commander damage**. The confirm button shows the
   result live, such as "Confirm: −4 life +2 commander damage", or "Confirm: no damage" when
   everything is blocked. The dialog has no close button: the attack is answered or withdrawn.
+  **Ask to cancel** asks the attacker to call it off: their row then says so and has **Keep attack**
+  and **Cancel attack**. Until they answer, the defender can still block and confirm.
   Commander damage also takes life while **Commander damage also reduces life** is on. **↶ Undo**
   on the defender's phone takes back the whole attack. Rules: one open attack per attacker and
   defender; not on yourself, a team mate (Two-Headed Giant) or a player who is out; none after the

@@ -944,6 +944,38 @@ test('attack: withdraw by the attacker only; the console confirms or withdraws',
   await nextState(gm, (st) => st.attacks.length === 0);
 });
 
+test('attack: the defender asks to cancel, only the attacker can accept or decline', async () => {
+  const gm = await admin(srv);
+  const [a, b, c] = await attackGame(gm, 3);
+  await call(a.socket, 'player:attack', { to: b.id, dmg: 4, cmd: 0, slot: 1 });
+  let st = await nextState(gm, (st) => st.attacks.length === 1);
+  const id = st.attacks[0].id;
+  assert.equal(st.attacks[0].cancel, false);
+  assert.deepEqual(await call(a.socket, 'player:attackCancel', { id }), { error: 'err.notPossible' }, 'not the attacker');
+  assert.deepEqual(await call(c.socket, 'player:attackCancel', { id }), { error: 'err.notPossible' }, 'not a bystander');
+  assert.deepEqual(await call(b.socket, 'player:attackCancel', { id }), { ok: true });
+  st = await nextState(gm, (st) => st.attacks[0] && st.attacks[0].cancel === true);
+  assert.deepEqual(await call(b.socket, 'player:attackCancel', { id }), { error: 'err.notPossible' }, 'asked already');
+  assert.deepEqual(await call(b.socket, 'player:attackKeep', { id }), { error: 'err.notPossible' }, 'the defender cannot decline');
+  assert.deepEqual(await call(a.socket, 'player:attackKeep', { id }), { ok: true }, 'the attacker declines');
+  st = await nextState(gm, (st) => st.attacks[0] && st.attacks[0].cancel === false);
+  assert.deepEqual(await call(a.socket, 'player:attackKeep', { id }), { error: 'err.notPossible' }, 'nothing to decline');
+  // Asked again: the attacker accepts by withdrawing; nothing happens to life.
+  assert.deepEqual(await call(b.socket, 'player:attackCancel', { id }), { ok: true });
+  await nextState(gm, (st) => st.attacks[0] && st.attacks[0].cancel === true);
+  assert.deepEqual(await call(a.socket, 'player:attackWithdraw', { id }), { ok: true });
+  st = await nextState(gm, (st) => st.attacks.length === 0);
+  assert.equal(playerIn(st, b.id).life, 40);
+  // While asking, the defender can still answer with a block.
+  await call(a.socket, 'player:attack', { to: b.id, dmg: 3, cmd: 0, slot: 1 });
+  st = await nextState(gm, (st) => st.attacks.length === 1);
+  await call(b.socket, 'player:attackCancel', { id: st.attacks[0].id });
+  await nextState(gm, (st) => st.attacks[0] && st.attacks[0].cancel === true);
+  assert.deepEqual(await call(b.socket, 'player:block', { id: st.attacks[0].id, block: 1, blockCmd: 0 }), { ok: true });
+  st = await nextState(gm, (st) => st.attacks.length === 0);
+  assert.equal(playerIn(st, b.id).life, 38);
+});
+
 test('attack: dropped when a player leaves, on lobby, new game, mode off and one commander again', async () => {
   const gm = await admin(srv);
   let [a, b, c] = await attackGame(gm, 3);

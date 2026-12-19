@@ -264,6 +264,9 @@
     const out = f('atkOut');
     const outHtml = on ? VL.attackOutHtml(state, p, 'data-act="atk"') : '';
     if (out.dataset.html !== outHtml) { out.dataset.html = outHtml; VL.replaceKeepFocus(out, outHtml); }
+    const asked = on ? VL.attacksBy(state, p.id).filter((a) => a.cancel).length : 0;
+    if (asked > (s.cancelAsked || 0)) buzz([80, 60, 80]);
+    s.cancelAsked = asked;
     if (!canAttack) s.atkForm = null;
     if (s.atkForm) s.atkForm = VL.attackForm(state, p, s.atkForm);
     // The dialog: open attacks on this player, oldest first.
@@ -279,10 +282,10 @@
   function closeSheet(s) { s.atkForm = null; render(s); }
   function attackAction(s, b) {
     const d = b.dataset;
-    if (d.atkAct === 'withdraw') {
+    if (d.atkAct === 'withdraw' || d.atkAct === 'keep') {
       buzz();
       b.disabled = true;
-      s.socket.emit('player:attackWithdraw', { id: d.id }, (r) => {
+      s.socket.emit(d.atkAct === 'keep' ? 'player:attackKeep' : 'player:attackWithdraw', { id: d.id }, (r) => {
         if (r && r.ok) return;
         if (VL.attackGone(state, r, d.id)) return;
         b.disabled = false;
@@ -332,6 +335,16 @@
     buzz();
     if (d.blk) { form[d.blk] += Number(d.d); form.err = ''; return render(s); }
     if (d.blkAct === 'undo') return undoAction(s);
+    if (d.blkAct === 'cancel') {
+      b.disabled = true;
+      s.socket.emit('player:attackCancel', { id: form.id }, (r) => {
+        if ((r && r.ok) || VL.attackGone(state, r, d.id)) return;
+        if (s.blkForm.id === d.id) s.blkForm.err = I18N.err(r || { error: 'err.notPossible' });
+        s.ovHtml = null;
+        render(s);
+      });
+      return;
+    }
     if (d.blkAct !== 'confirm') return;
     s.blkBusy = true;
     b.disabled = true;

@@ -4,7 +4,7 @@ Release notes are taken from the section of the version being released.
 
 ## Unreleased
 
-- Direct attack: a new game setting. Players send damage, part of it commander damage, to an opponent with **⚔ Attack** on the phone or in the table view. The opponent says how much they block, and life and commander damage change by the rest. The dashboard shows open attacks on the tile, the console can confirm or withdraw them, and **Undo** takes back a whole attack. Damage that gets through to the monarch makes the attacker the monarch.
+- Direct attack: a new game setting. Players send damage, part of it commander damage, to an opponent with **⚔ Attack** on the phone or in the table view. The opponent says how much they block, and life and commander damage change by the rest. The dashboard shows open attacks on the tile, the console can confirm or withdraw them, and **Undo** takes back a whole attack. Damage that gets through to the monarch makes the attacker the monarch. The defender can ask to cancel an attack; the attacker keeps or cancels it.
 - Dice: the phones and the table view spin the faces before showing the result, like the dashboard. Escape closes the dice sheet.
 - Console: **New phone** is now called **New device**; the hint for a closed game names it.
 - Container: `compose.yaml` runs the image read-only, without root and without extra rights.

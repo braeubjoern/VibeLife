@@ -465,17 +465,24 @@ const VL = {
       </div>`;
   },
   // The attacker's open attacks, each with Withdraw ('' when there are none).
+  // When the defender asked to cancel, the row says so and has Cancel attack (withdraw) and Keep attack.
   attackOutHtml(state, p, btn = '') {
-    return VL.attacksBy(state, p.id).map((a) => `<div class="atk-out-row"><span class="atk-line">${VL.attackLine(state, a, 'to')} – ${VL.esc(I18N.t('atk.waiting'))}</span>
-      <button type="button" class="atk-btn atk-withdraw" ${btn} data-atk-act="withdraw" data-id="${VL.esc(a.id)}">${VL.esc(I18N.t('atk.withdraw'))}</button></div>`).join('');
+    const t = I18N.t;
+    const b = (act, id, label) => `<button type="button" class="atk-btn atk-withdraw" ${btn} data-atk-act="${act}" data-id="${VL.esc(id)}">${VL.esc(label)}</button>`;
+    return VL.attacksBy(state, p.id).map((a) => {
+      if (!a.cancel) return `<div class="atk-out-row"><span class="atk-line">${VL.attackLine(state, a, 'to')} – ${VL.esc(t('atk.waiting'))}</span>${b('withdraw', a.id, t('atk.withdraw'))}</div>`;
+      const d = state.players.find((x) => x.id === a.to);
+      return `<div class="atk-out-row atk-asked"><span class="atk-line">${VL.attackLine(state, a, 'to')} – ${VL.esc(t('atk.asksCancel', { name: d ? d.name : '?' }))}</span>
+        <span class="atk-out-acts">${b('keep', a.id, t('atk.keep'))}${b('withdraw', a.id, t('atk.cancelAccept'))}</span></div>`;
+    }).join('');
   },
-  // The defender's dialog for an attack and a block form (see blockForm). It has no dismiss: the attack
-  // is answered or withdrawn.
   // True when a failed answer only means the attack is already gone (answered or withdrawn elsewhere):
   // `state` is the latest state, `id` the attack the request was about.
   attackGone(state, r, id) {
     return !!(r && r.error === 'err.notPossible') && !(state.attacks || []).some((a) => a.id === id);
   },
+  // The defender's dialog for an attack and a block form (see blockForm). It has no dismiss: the attack is
+  // answered or withdrawn. Ask to cancel (data-blk-act="cancel") needs the attacker's consent.
   // opts.undo: show "↶ Undo" (data-blk-act="undo") because the defender has an undoable change of their own,
   // for example the answer to the attack before this one.
   blockDialogHtml(state, attack, form, btn = '', opts = {}) {
@@ -495,6 +502,8 @@ const VL = {
       ${attack.cmd > 0 ? VL.attackStepHtml(t('atk.blockCmd'), 'blk', 'blockCmd', f.blockCmd, 0, attack.cmd, btn) : ''}
       <p class="error blk-err" role="alert">${VL.esc(f.err)}</p>
       <button type="button" class="atk-btn blk-confirm" ${btn} data-blk-act="confirm" data-id="${VL.esc(attack.id)}">${VL.esc(label)}</button>
+      ${attack.cancel ? `<p class="blk-asked">${VL.esc(t('atk.cancelWait', { name: from ? from.name : '?' }))}</p>` : ''}
+      <button type="button" class="atk-btn blk-cancel" ${btn} data-blk-act="cancel" data-id="${VL.esc(attack.id)}"${attack.cancel ? ' disabled' : ''}>${VL.esc(t('atk.askCancel'))}</button>
       ${opts.undo ? `<button type="button" class="atk-btn blk-undo" ${btn} data-blk-act="undo">${VL.esc(t('undo'))}</button>` : ''}`;
   },
   formatLabel(state) {

@@ -500,6 +500,7 @@
   let blkForm = { id: null }; // the dialog's form for the attack it shows
   let blkUndo = false; // the dialog shows its own Undo
   let blkBusy = false; // a confirm is on its way
+  let cancelAsked = 0; // this player's attacks whose defender asks to cancel
   const attackOn = () => !!state && state.settings.directAttack && state.phase === 'running';
   // Replaces el's content when it changed and keeps the focus on the same button.
   function setHtml(el, html) {
@@ -525,6 +526,10 @@
     const canAttack = on && !VL.winner(state) && !VL.isDead(p, state);
     $('atkBtn').classList.toggle('hidden', !canAttack);
     setHtml($('atkOut'), on ? VL.attackOutHtml(state, p) : '');
+    // A new request to cancel one of this player's attacks: buzz once.
+    const asked = on ? VL.attacksBy(state, p.id).filter((a) => a.cancel).length : 0;
+    if (asked > cancelAsked) buzz([80, 60, 80]);
+    cancelAsked = asked;
     // The sheet
     if (!canAttack) atkForm = null;
     $('atkSheet').classList.toggle('hidden', !atkForm);
@@ -569,11 +574,11 @@
     syncAttack(me());
   });
   $('atkOut').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-atk-act="withdraw"]');
+    const b = e.target.closest('[data-atk-act="withdraw"], [data-atk-act="keep"]');
     if (!b) return;
     buzz();
     b.disabled = true;
-    socket.emit('player:attackWithdraw', { id: b.dataset.id }, (r) => {
+    socket.emit(b.dataset.atkAct === 'keep' ? 'player:attackKeep' : 'player:attackWithdraw', { id: b.dataset.id }, (r) => {
       if (!(r && r.ok) && !VL.attackGone(state, r, b.dataset.id)) { b.disabled = false; showError(I18N.err(r || {})); }
     });
   });
@@ -584,6 +589,15 @@
     buzz();
     if (d.blk) { blkForm[d.blk] += Number(d.d); blkForm.err = ''; return syncAttack(me()); }
     if (d.blkAct === 'undo') return doUndo();
+    if (d.blkAct === 'cancel') {
+      b.disabled = true;
+      socket.emit('player:attackCancel', { id: blkForm.id }, (r) => {
+        if (r && r.ok) return; // stays disabled: the state with the request arrives
+        b.disabled = false;
+        if (!VL.attackGone(state, r, d.id)) { blkForm.err = I18N.err(r || { error: 'err.notPossible' }); syncAttack(me()); }
+      });
+      return;
+    }
     if (d.blkAct !== 'confirm') return;
     blkBusy = true;
     b.disabled = true;

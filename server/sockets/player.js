@@ -169,6 +169,23 @@ module.exports = ({ io, socket, on, ack, currentPlayer, removePlayer }) => {
     broadcast();
   });
 
+  // The defender asks to cancel; the attacker accepts with player:attackWithdraw or declines here.
+  on('player:attackCancel', (data, cb) => {
+    const p = currentPlayer();
+    const err = p ? game.askCancelAttack(data && data.id, p.id) : 'err.notPossible';
+    if (err) return ack(cb, { error: err });
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  on('player:attackKeep', (data, cb) => {
+    const p = currentPlayer();
+    const err = p ? game.keepAttack(data && data.id, p.id) : 'err.notPossible';
+    if (err) return ack(cb, { error: err });
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
   on('player:block', (data, cb) => {
     const p = currentPlayer();
     const d = data || {};
