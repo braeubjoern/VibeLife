@@ -2,24 +2,18 @@
 
 Release notes are taken from the section of the version being released.
 
-## Unreleased
-
-- Console: open attacks have their own card with both players, the damage, the life before and after, and a note when the defender asks to cancel.
-- Phone and table view: **Block everything** in the attack dialog fills in the full block.
-- Console: during a game the addresses and the QR code fold into one line. **New game** and **Back to lobby** stand apart from the other buttons, **Reset everything** is below the settings. On phones the player cards are shorter, with colour, avatar and team behind **Edit**.
-- Dashboard: an open attack shows the attacker's avatar and the damage in large, with the commander damage (🎖) below.
-- Phone: **Attack**, **Each opponent**, **Concede** and **Undo** are the same size in one grid. Your name has more room, the ★ in the top row marks the starting player.
-
 ## 0.4.5
 
 - Avatars: 100 new ones, animals in one of 40 fantasy classes such as the Necromancer Cow or the Warrior Mosquito, holding their gear (shield, bow, lute, broom …), also as suggested names. 16 new animals.
 - Every avatar gets a battered picture with bandage, blood, black eye and dizzy stars, shown while a player is below 30 % of the starting life.
-- Direct attack: a new game setting. Players send damage, part of it commander damage, to an opponent with **⚔ Attack** on the phone or in the table view. The opponent says how much they block, and life and commander damage change by the rest. The dashboard shows open attacks on the tile, the console can confirm or withdraw them, and **Undo** takes back a whole attack. Damage that gets through to the monarch or the player with the initiative gives that marker to the attacker. The defender can ask to cancel an attack; the attacker keeps or cancels it.
+- Direct attack: a new game setting. Players send damage, part of it commander damage, to an opponent with **⚔ Attack** on the phone or in the table view. The opponent says how much they block, **Block everything** fills in the full block, and life and commander damage change by the rest. The dashboard shows open attacks on the tile with the attacker's avatar, the damage and the commander damage in it (🎖). The console lists them in their own card with the life before and after and can apply or withdraw them, and **Undo** takes back a whole attack. Damage that gets through to the monarch or the player with the initiative gives that marker to the attacker. The defender can ask to cancel an attack; the attacker keeps or cancels it.
 - Each opponent loses life: **💧 Each opponent** on the phone and in the table view takes life from all opponents at once. You gain nothing, the amount once or the sum. **Undo** takes back everything.
 - Concede: a player gives up and is out but stays on the dashboard. **Back in the game** takes it back. The console can do both for a player.
 - Recap: after the win the dashboard shows the life of all players over the game, the placing with who eliminated whom and how, the biggest hit and the duration.
 - HTTPS with your own domain: with a reverse proxy in the local network, enter the address in the console under **Own address (HTTPS)** or in `ALLOWED_HOSTS`. QR codes and links then use it. If `ALLOWED_HOSTS` already names an own domain that has no https, write it as `http://name:3000`.
 - Dice: the phones and the table view spin the faces before showing the result, like the dashboard. Escape closes the dice sheet.
+- Console: during a game the addresses and the QR code fold into one line. **New game** and **Back to lobby** stand apart from the other buttons, **Reset everything** is below the settings. On phones the player cards are shorter, with colour, avatar and team behind **Edit**.
+- Phone: the actions below the life buttons share one grid with equal sizes. Your name has more room, the ★ in the top row marks the starting player.
 - Console: **New phone** is now called **New device**; the hint for a closed game names it.
 - Container: `compose.yaml` runs the image read-only, without root and without extra rights.
 - Fixed: a roll keeps the player's name after they leave. Undo after removing an own counter no longer reports success. The table view shows "highest" for commander damage in the chosen language.
