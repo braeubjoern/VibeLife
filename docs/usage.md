@@ -101,6 +101,8 @@ With the turn timer:
 - **Animations enabled** on the dashboard (on by default).
 - **Network name**: the server is also reachable as `http://<name>.local:3000`. The default is
   `vibelife`, empty turns it off. See [setup.md](setup.md#local-name-vibelifelocal).
+- **Own address (HTTPS)**: your own domain, e.g. `https://game.example.net`, for the QR codes and links. Needs a
+  reverse proxy in the local network, see [HTTPS with your own domain](setup.md#https-with-your-own-domain).
 - **Change PIN**: current PIN, then the new PIN twice. Other logged-in consoles are logged out. Not
   available when the PIN comes from `ADMIN_PIN` (see [setup.md](setup.md#admin-pin)).
 
@@ -195,7 +197,8 @@ This works best for a shared phone, since the app runs in full screen.
 - iPhone/iPad (Safari): Share → **Add to Home Screen**, then open VibeLife from the home screen.
 - Android (Chrome): **📲 Install as app**, or the browser menu ⋮ → **Install app**. Over a plain
   http address Chrome only adds a shortcut that opens in the browser. A full-screen app would need
-  https, which VibeLife does not have in the local network. **⛶ Full screen** helps instead.
+  https, see [HTTPS with your own domain](setup.md#https-with-your-own-domain). **⛶ Full screen**
+  helps without it.
 
 ## Dashboard (`/dash`)
 

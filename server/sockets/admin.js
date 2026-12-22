@@ -4,7 +4,7 @@
 
 const VL = require('../../public/common.js');
 const I18N = require('../../public/i18n.js');
-const { ENV_PIN, MAX_TEAMS, COLOR_IDS, AVATAR_IDS, mdnsName } = require('../config');
+const { ENV_PIN, MAX_TEAMS, COLOR_IDS, AVATAR_IDS, mdnsName, ownUrl } = require('../config');
 const { formatById } = require('../gamemodes');
 const { store, freshTurn, newSession, findPlayer, cleanName, colorTaken, avatarTaken, clampInt } = require('../state');
 const game = require('../game');
@@ -231,7 +231,7 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
   });
 
   // ---------- settings
-  adminOn('admin:settings', ({ format, startingLife, sharedLife, cmdAffectsLife, autoStart, animations, turnTimer, language, directAttack, mdnsName: name }) => {
+  adminOn('admin:settings', ({ format, startingLife, sharedLife, cmdAffectsLife, autoStart, animations, turnTimer, language, directAttack, mdnsName: name, publicUrl }) => {
     const state = store.state;
     // Local name in the network: '' = off, null = back to the default (MDNS_NAME).
     if (name !== undefined) {
@@ -243,6 +243,13 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
         state.settings.mdnsName = n;
       }
       if (mdns.localName() !== before) mdns.restartMdns();
+    }
+    // Own address for QR codes and links; empty = back to the default (PUBLIC_URL, ALLOWED_HOSTS).
+    if (publicUrl !== undefined) {
+      const u = ownUrl(publicUrl);
+      if (u === null) return 'err.ownUrlInvalid';
+      if (u) state.settings.publicUrl = u;
+      else delete state.settings.publicUrl;
     }
     if (language !== undefined) {
       if (!I18N.ids.includes(language)) return 'err.languageUnknown';

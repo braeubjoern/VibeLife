@@ -10,6 +10,7 @@ Release notes are taken from the section of the version being released.
 - Each opponent loses life: **💧 Each opponent** on the phone and in the table view takes life from all opponents at once. You gain nothing, the amount once or the sum. **Undo** takes back everything.
 - Concede: a player gives up and is out but stays on the dashboard. **Back in the game** takes it back. The console can do both for a player.
 - Recap: after the win the dashboard shows the life of all players over the game, the placing with who eliminated whom and how, the biggest hit and the duration.
+- HTTPS with your own domain: with a reverse proxy in the local network, enter the address in the console under **Own address (HTTPS)** or in `ALLOWED_HOSTS`. QR codes and links then use it. If `ALLOWED_HOSTS` already names an own domain that has no https, write it as `http://name:3000`.
 - Dice: the phones and the table view spin the faces before showing the result, like the dashboard. Escape closes the dice sheet.
 - Console: **New phone** is now called **New device**; the hint for a closed game names it.
 - Container: `compose.yaml` runs the image read-only, without root and without extra rights.

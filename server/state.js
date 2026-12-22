@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const VL = require('../public/common.js');
 const I18N = require('../public/i18n.js');
-const { STATE_FILE, VERSION, MAX_NAME, TABLE_SHAPES, mdnsName } = require('./config');
+const { STATE_FILE, VERSION, MAX_NAME, TABLE_SHAPES, mdnsName, ownUrl } = require('./config');
 const { formatById } = require('./gamemodes');
 
 function freshState() {
@@ -81,6 +81,7 @@ function loadState() {
     if (!formatById(settings.format)) settings.format = settings.startingLife === 20 ? 'life20' : 'custom';
     if (!I18N.ids.includes(settings.language)) settings.language = base.settings.language;
     if (settings.mdnsName !== undefined && (typeof settings.mdnsName !== 'string' || mdnsName(settings.mdnsName) === null)) delete settings.mdnsName;
+    if (settings.publicUrl !== undefined && !(typeof settings.publicUrl === 'string' && ownUrl(settings.publicUrl))) delete settings.publicUrl;
     settings.sharedLife = !!settings.sharedLife;
     settings.autoStart = settings.autoStart !== false;
     settings.directAttack = !!settings.directAttack;

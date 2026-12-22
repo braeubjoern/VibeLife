@@ -99,7 +99,7 @@ so other modules always read it through `store`. The main fields:
 | Field | Contents |
 |-------|----------|
 | `phase` | `'lobby'` or `'running'` |
-| `settings` | `format`, `startingLife`, `sharedLife`, `cmdAffectsLife`, `autoStart`, `animations`, `turnTimer` (`null` = off, `0` = no limit, else seconds), `language`, `directAttack`, `mdnsName` |
+| `settings` | `format`, `startingLife`, `sharedLife`, `cmdAffectsLife`, `autoStart`, `animations`, `turnTimer` (`null` = off, `0` = no limit, else seconds), `language`, `directAttack`, `mdnsName`, `publicUrl` (own address for QR codes, missing = default) |
 | `players` | `id`, `token`, `name`, `color`, `avatar`, `team`, `partner` (two commanders), `life`, `cmd`, `poison`, `tax`, `counters`, `conceded` |
 | `startPlayerId`, `round` | starting player; `round` counts the starts, so displays play the draw animation once |
 | `table` | `shape` and one seat per player (`x`, `y` from 0 to 1, `pid`) |
@@ -170,7 +170,7 @@ used by the Android TV app to recognise a server); `/fonts/…` from `node_modul
 - Socket handlers are wrapped: exceptions are logged and answered with `err.invalid`, the server keeps
   running. Rate limit 20 events/s per socket, `maxHttpBufferSize` 64 KB.
 - Requests and sockets are answered only for local host names (`hostAllowed()`, see [setup.md](setup.md#security)).
-- `allowRequest` accepts sockets only without `Origin` or with the request's own host / `PUBLIC_URL`.
+- `allowRequest` accepts sockets only without `Origin` or with the request's own host / the own address (`ownAddress()` in `server/network.js`: `settings.publicUrl`, else `PUBLIC_URL`, else the first own domain in `ALLOWED_HOSTS`).
 - `admin:setupPin` requires a loopback address, a `localhost` Host header and no `X-Forwarded-For`.
   `INITIAL_PIN` (handed over by the Android TV app) is stored once, only while no PIN exists.
 - PIN: scrypt with salt, constant-time compare, lockout after 5 failures per address.
@@ -229,7 +229,7 @@ npm run test:all                 # both
 | `test/server.test.js` | Rules over Socket.IO: join limits, start, life, commander damage, two commanders, poison, commander tax, own counters, markers, recorded changes and undo, dice, direct attacks (rules, block, undo group, cleanup, restore), recap, reconnect, claim QR, game master actions, settings, turns, restart and restore, new session after an update |
 | `test/runtime.test.js` | The pruned app (only the shipped dependency files) passes the server and security tests |
 | `test/log.test.js` | Action log: IP, player, event and result per line, no secrets, rotation at the size limit with at most 10 files |
-| `test/security.test.js` | Headers, foreign origin and host names, PIN lockout, first PIN only locally, `INITIAL_PIN`, changing the PIN, hostile payloads, flood limit, oversized messages, file rights |
+| `test/security.test.js` | Headers, foreign origin and host names, PIN lockout, first PIN only locally, `INITIAL_PIN`, changing the PIN, own address, hostile payloads, flood limit, oversized messages, file rights |
 | `test/gamemodes.test.js` | Bundled game modes, `GAMEMODES_DIR`, invalid and missing mode files |
 | `test/mdns.test.js` | Local name, name conflicts (`name-2`), name from the console, service announcement `_vibelife._tcp` |
 | `test/e2e/browser.test.js` | Full game in Chromium, device switch, two commanders, shared phone (table), counters, markers, change badges and undo, dice, direct attack (phone, table view, dashboard, console), recap, turn timer, join form, leaving the lobby, install hint, About and Console links, console PIN and firewall hint, reload after an update; fails on script errors or CSP violations |

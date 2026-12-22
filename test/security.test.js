@@ -88,6 +88,65 @@ test('ALLOWED_HOSTS adds own names', async () => {
   }
 });
 
+test('own address: from ALLOWED_HOSTS or the console, used in links and QR codes, reachable and allowed as origin', async () => {
+  const get = (port, host, path = '/healthz') => new Promise((resolve, reject) => {
+    require('http').get({ port, path, headers: { host } }, (res) => {
+      let body = '';
+      res.on('data', (d) => { body += d; }).on('end', () => resolve({ status: res.statusCode, body }));
+    }).on('error', reject);
+  });
+  const joinInfo = async (s) => JSON.parse((await get(s.port, `192.168.1.5:${s.port}`, '/api/join-info')).body);
+  // What the entry becomes in links; names of the local network keep the detected address.
+  for (const [ALLOWED_HOSTS, want] of [
+    ['.myhome, Game.example.net', 'https://game.example.net'],
+    ['game.example.net:8443', 'https://game.example.net:8443'],
+    ['http://game.example.net:3000/', 'http://game.example.net:3000'],
+    ['192.168.1.9, vibelife.fritz.box, nas', null],
+  ]) {
+    const s = await startServer({ env: { ALLOWED_HOSTS } });
+    try {
+      const info = await joinInfo(s);
+      assert.equal(info.url, `${want || `http://192.168.1.5:${s.port}`}/play`, ALLOWED_HOSTS);
+      if (want) assert.equal((await get(s.port, new URL(want).host)).status, 200);
+    } finally { await s.stop(); }
+  }
+
+  let own = await startServer({ env: { ALLOWED_HOSTS: 'game.example.net' } });
+  try {
+    let gm = await admin(own);
+    for (const bad of ['ftp://a.example', 'https://a.example/path', 'https://u:p@a.example', 'a b', 'javascript:alert(1)', 'https://a.example?x', '-a.example', 'x'.repeat(300), 'https://', 'https:', {}, 'a.example:99999']) {
+      assert.deepEqual(await call(gm, 'admin:settings', { publicUrl: bad }), { error: 'err.ownUrlInvalid' }, String(bad));
+    }
+    assert.equal((await get(own.port, 'magic.example.org')).status, 403);
+    assert.deepEqual(await call(gm, 'admin:settings', { publicUrl: 'Magic.example.org/' }), { ok: true });
+    await nextState(gm, (st) => st.ownAddress === 'https://magic.example.org');
+    const [p] = await joinPlayers(own, 1);
+    assert.match((await call(gm, 'admin:claimCode', { id: p.id })).url, /^https:\/\/magic\.example\.org\/play\?claim=/);
+
+    // Kept across a restart, while the saved session still waits for the decision.
+    const dir = own.dir;
+    await own.stop();
+    own = await startServer({ dir, env: { ALLOWED_HOSTS: 'game.example.net' } });
+    const info = await joinInfo(own);
+    assert.equal(info.url, 'https://magic.example.org/play');
+    assert.equal(info.dashUrl, 'https://magic.example.org/dash');
+    assert.equal(info.localUrl, null);
+    assert.equal((await get(own.port, 'magic.example.org')).status, 200);
+    assert.equal((await get(own.port, 'game.example.net')).status, 200, 'the one from the environment still works');
+    // A proxy that passes its own Host header on: the origin is the own address.
+    const s = io(own.url, { transports: ['websocket'], forceNew: true, reconnection: false, extraHeaders: { origin: 'https://magic.example.org' } });
+    await new Promise((resolve, reject) => { s.once('connect', resolve); s.once('connect_error', reject); });
+    s.close();
+
+    gm = await admin(own);
+    await call(gm, 'admin:restore', { restore: false });
+    gm = await admin(own);
+    assert.deepEqual(await call(gm, 'admin:settings', { publicUrl: '' }), { ok: true });
+    assert.equal((await joinInfo(own)).url, 'https://game.example.net/play', 'empty = back to the environment');
+    assert.equal((await get(own.port, 'magic.example.org')).status, 403);
+  } finally { await own.stop(); }
+});
+
 test('other web pages cannot open a socket', async () => {
   const foreign = io(srv.url, { transports: ['websocket'], forceNew: true, reconnection: false, extraHeaders: { origin: 'http://evil.example' } });
   await new Promise((resolve, reject) => {

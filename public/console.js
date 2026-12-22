@@ -236,6 +236,11 @@ window.VLConsole = {
       $('mdnsHint').textContent = page.state.localHost ? t('set.mdnsOn', { url: `http://${page.state.localHost}${port}` })
         : !page.state.localName ? t('set.mdnsHintOff')
         : page.state.localError ? t('set.mdnsError', { error: page.state.localError }) : t('set.mdnsWait');
+      // Own address for QR codes, e.g. https://game.example.net; empty = the default from the environment.
+      if (document.activeElement !== $('setOwnUrl')) $('setOwnUrl').value = page.state.settings.publicUrl || '';
+      $('setOwnUrl').placeholder = page.state.ownAddressDefault || 'https://game.example.net';
+      $('setOwnUrl').onchange = (e) => send('admin:settings', { publicUrl: e.target.value.trim() });
+      $('ownUrlHint').textContent = page.state.ownAddress ? t('set.ownUrlOn', { url: page.state.ownAddress }) : t('set.ownUrlOff');
       renderTable();
 
       if (!page.state.players.length) {

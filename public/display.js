@@ -39,7 +39,7 @@
       $('consoleQr').innerHTML = info.svg;
       link($('consoleJoinUrl'), info.url);
       // Firewall hint with the port the phones actually use.
-      $('fwHint').dataset.i18nParams = JSON.stringify({ port: new URL(info.url).port || '80' });
+      $('fwHint').dataset.i18nParams = JSON.stringify({ port: new URL(info.url).port || (info.url.startsWith('https:') ? '443' : '80') });
       I18N.apply($('fwHint').parentElement);
       link($('dashUrl'), info.dashUrl);
       // The local name (vibelife.local) as a second address to type in.
@@ -52,7 +52,8 @@
     }
   }
   loadQr();
-  let localHost = null; // the server's mDNS name is ready a moment after the start
+  // The addresses change: the server's mDNS name is ready a moment after the start, the own address is set in the console.
+  let addresses = null;
 
   // ---------------------------------------------------------------- state
   socket.on('connect', () => {
@@ -67,7 +68,8 @@
     const prevRound = lastRound;
     state = s;
     $('appVersion').textContent = s.version ? `v${s.version}` : '';
-    if ((s.localHost || null) !== localHost) { localHost = s.localHost || null; loadQr(); }
+    const adr = `${s.localHost || ''} ${s.ownAddress || ''}`;
+    if (adr !== addresses) { addresses = adr; loadQr(); }
     clockOffset = s.serverNow - Date.now();
     lastRound = s.round;
     if (I18N.setLang(s.settings.language)) { setTitle(); $('board').innerHTML = ''; } // rebuild everything in the new language

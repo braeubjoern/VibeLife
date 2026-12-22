@@ -4,7 +4,18 @@
 
 const fs = require('fs');
 const os = require('os');
-const { PORT, PUBLIC_URL, ALLOWED_HOSTS, IN_CONTAINER } = require('./config');
+const { PORT, OWN_URL_DEFAULT, ALLOWED_HOSTS, localName, IN_CONTAINER, ownUrl } = require('./config');
+const { store } = require('./state');
+
+// The own address for QR codes and links, e.g. https://game.example.net: from the console
+// (settings.publicUrl) or else PUBLIC_URL or ALLOWED_HOSTS; '' = none.
+const ownAddress = () => ownUrl(store.state.settings.publicUrl) || OWN_URL_DEFAULT;
+// Its parsed URL and the one from the environment: both stay reachable, so a typo in the console locks nobody out.
+function ownUrls() {
+  return [ownAddress(), OWN_URL_DEFAULT].flatMap((a) => {
+    try { return a ? [new URL(a)] : []; } catch { return []; }
+  });
+}
 
 // Requests from the server machine itself (the console opens there on start). The Host header
 // has to name localhost as well: a web page that rebinds its own domain to 127.0.0.1 (DNS
@@ -18,8 +29,7 @@ const isLocalRequest = (handshake) =>
 // Only names of the local network: a web page on the internet that points its own domain at the
 // server's address (DNS rebinding) sends that domain in Host and is refused. Allowed are IP
 // addresses, localhost, names without a dot (router DNS), names ending in a local network domain,
-// this computer's name, PUBLIC_URL and ALLOWED_HOSTS. No Host header (old non-browser clients): allowed.
-const LOCAL_SUFFIXES = ['.local', '.lan', '.home', '.home.arpa', '.internal', '.localdomain', '.fritz.box'];
+// this computer's name, the own address and ALLOWED_HOSTS. No Host header (old non-browser clients): allowed.
 function hostAllowed(hostHeader) {
   if (!hostHeader) return true;
   let host;
@@ -28,22 +38,16 @@ function hostAllowed(hostHeader) {
   } catch {
     return false;
   }
-  if (host.startsWith('[') || /^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return true; // IPv6 / IPv4 address
-  if (host === 'localhost' || !host.includes('.')) return true;
-  if (LOCAL_SUFFIXES.some((s) => host.endsWith(s))) return true;
+  if (localName(host)) return true;
   if (host === os.hostname().toLowerCase()) return true;
-  if (PUBLIC_URL) {
-    try {
-      if (host === new URL(PUBLIC_URL).hostname.toLowerCase()) return true;
-    } catch {}
-  }
+  if (ownUrls().some((u) => u.hostname === host)) return true;
   return ALLOWED_HOSTS.some((a) => (a.startsWith('.') ? host.endsWith(a) : host === a));
 }
 const refusedHosts = new Set(); // log each refused name once
 function refuseHost(host) {
   if (refusedHosts.size < 100 && !refusedHosts.has(host)) {
     refusedHosts.add(host);
-    console.warn(`Refused a request for the address "${String(host).slice(0, 100)}": not a name of the local network. Own names: ALLOWED_HOSTS (docs/setup.md).`);
+    console.warn(`Refused a request for the address "${String(host).slice(0, 100)}": not a name of the local network. Own names: ALLOWED_HOSTS or the own address in the console (docs/setup.md).`);
   }
 }
 
@@ -54,7 +58,7 @@ function sameOrigin(req) {
   if (!origin) return true;
   try {
     const o = new URL(origin);
-    return o.host === req.headers.host || (!!PUBLIC_URL && o.origin === new URL(PUBLIC_URL).origin);
+    return o.host === req.headers.host || ownUrls().some((u) => u.origin === o.origin);
   } catch {
     return false;
   }
@@ -103,7 +107,8 @@ function lanAddresses() {
 
 // Address other devices (phones, dashboard) can reach this server at.
 function baseUrl(hostHeader) {
-  if (PUBLIC_URL) return PUBLIC_URL.replace(/\/+$/, '');
+  const own = ownAddress();
+  if (own) return own;
   let host = '', port = String(PORT);
   // Only a plain host[:port] is taken over into links and QR codes.
   const m = /^(\[[0-9a-f:.]+\]|[a-z0-9.-]+)(?::(\d{1,5}))?$/i.exec(String(hostHeader || ''));
@@ -120,4 +125,4 @@ function joinUrl(hostHeader) {
   return baseUrl(hostHeader) + '/play';
 }
 
-module.exports = { isLocalRequest, hostAllowed, refuseHost, sameOrigin, lanAddress, lanAddresses, baseUrl, joinUrl };
+module.exports = { isLocalRequest, hostAllowed, refuseHost, sameOrigin, lanAddress, lanAddresses, ownAddress, baseUrl, joinUrl };

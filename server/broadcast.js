@@ -2,7 +2,7 @@
 // each change by broadcast(), which also saves it.
 'use strict';
 
-const { ENV_PIN, VERSION, MDNS_DEFAULT, MAX_PLAYERS, MAX_TEAMS, MAX_NAME, PALETTE } = require('./config');
+const { ENV_PIN, VERSION, MDNS_DEFAULT, MAX_PLAYERS, MAX_TEAMS, MAX_NAME, PALETTE, OWN_URL_DEFAULT } = require('./config');
 const { FORMATS } = require('./gamemodes');
 const { store, scheduleSave } = require('./state');
 const game = require('./game');
@@ -10,6 +10,7 @@ const { pinMissing } = require('./pin');
 const { connectedCount } = require('./clients');
 const mdns = require('./mdns');
 const recap = require('./recap');
+const { ownAddress } = require('./network');
 
 let io = null; // the Socket.IO server, set by attach()
 const attach = (server) => { io = server; };
@@ -35,6 +36,8 @@ function publicState() {
     localHost: local.host, // e.g. 'vibelife.local' once claimed (consoles reload the addresses then)
     localName: mdns.localName(), // configured name ('' = off), shown in the console's settings
     localDefault: MDNS_DEFAULT, // from MDNS_NAME (shown as the field's placeholder)
+    ownAddress: ownAddress(), // e.g. 'https://game.example.net' for QR codes and links, '' = the network address
+    ownAddressDefault: OWN_URL_DEFAULT, // from the environment (shown as the field's placeholder)
     localError: local.error, // the name could not be published
     pinSetup: pinMissing(),
     pinFromEnv: !!ENV_PIN, // set by ADMIN_PIN: cannot be changed in the console
