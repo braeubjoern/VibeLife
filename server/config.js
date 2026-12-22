@@ -47,6 +47,8 @@ const TRUSTED_PROXIES = String(process.env.TRUSTED_PROXIES || '').split(',').map
 const IN_CONTAINER = /^(1|true|yes)$/i.test(process.env.VIBELIFE_CONTAINER || '');
 const STATE_FILE = process.env.STATE_FILE || path.join(ROOT, 'data', 'state.json');
 const PIN_FILE = process.env.PIN_FILE || path.join(path.dirname(STATE_FILE), 'admin.json');
+// The reverse proxy recognised at a console login (see network.js).
+const PROXY_FILE = path.join(path.dirname(PIN_FILE), 'proxy.json');
 // Action log: every event of every client, printed and written to LOG_DIR (rotated).
 const LOG_DIR = process.env.LOG_DIR || path.join(path.dirname(STATE_FILE), 'logs');
 const LOG_MAX_BYTES = Number(process.env.LOG_MAX_BYTES) || 5 * 1024 * 1024; // per file (override for tests)
@@ -95,7 +97,7 @@ const AVATAR_IDS = new Set(AVATARS.ids);
 const TABLE_SHAPES = ['round', 'rect', 'square'];
 
 module.exports = {
-  ROOT, PORT, ENV_PIN, MIN_PIN, ownUrl, OWN_URL_DEFAULT, ALLOWED_HOSTS, TRUSTED_PROXIES, localName, IN_CONTAINER, STATE_FILE, PIN_FILE,
+  ROOT, PORT, ENV_PIN, MIN_PIN, ownUrl, OWN_URL_DEFAULT, ALLOWED_HOSTS, TRUSTED_PROXIES, localName, IN_CONTAINER, STATE_FILE, PIN_FILE, PROXY_FILE,
   LOG_DIR, LOG_MAX_BYTES, LOG_FILES, mdnsName, MDNS_DEFAULT, OPEN_BROWSER, GAMEMODES_DIR, VERSION,
   MAX_PLAYERS, MAX_TEAMS, MAX_NAME, PALETTE, COLOR_IDS, AVATAR_IDS, TABLE_SHAPES,
 };

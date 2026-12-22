@@ -215,7 +215,9 @@ used by the Android TV app to recognise a server); `/fonts/…` from `node_modul
   other `Origin`. With an own https address from the environment it is refused (`pinFromEnvOnly()`).
   `INITIAL_PIN` (handed over by the Android TV app) is stored once, only while no PIN exists.
 - PIN: scrypt with salt, constant-time compare, lockout after 5 failures per address. `clientAddress()` reads
-  `X-Forwarded-For` only from `TRUSTED_PROXIES`.
+  `X-Forwarded-For` only from `TRUSTED_PROXIES` and the proxy in `proxy.json`. `learnProxy()` stores that one after
+  a login with the right PIN over a connection with this header. All devices behind a proxy together are locked out
+  after 50 failures, against made-up addresses.
 - `state.json` is written to a temporary file and renamed. An unreadable one is kept as `state.json.broken`.
 - All user text is escaped (`VL.esc`) before it goes into HTML; CSP allows scripts only from `'self'`.
 

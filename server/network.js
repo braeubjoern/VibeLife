@@ -5,7 +5,8 @@
 const fs = require('fs');
 const net = require('net');
 const os = require('os');
-const { PORT, OWN_URL_DEFAULT, ALLOWED_HOSTS, TRUSTED_PROXIES, localName, IN_CONTAINER, ownUrl } = require('./config');
+const path = require('path');
+const { PORT, OWN_URL_DEFAULT, ALLOWED_HOSTS, TRUSTED_PROXIES, PROXY_FILE, localName, IN_CONTAINER, ownUrl } = require('./config');
 const { store } = require('./state');
 
 // The own address for QR codes and links, e.g. https://game.example.net: from the console
@@ -47,18 +48,39 @@ for (const entry of TRUSTED_PROXIES) {
     console.warn(`TRUSTED_PROXIES: "${entry.slice(0, 60)}" is not an address or network, ignored.`);
   }
 }
-const isProxy = (ip) => net.isIP(ip) !== 0 && proxies.check(ip, net.isIPv6(ip) ? 'ipv6' : 'ipv4');
+// The proxy recognised at a console login (only the latest one), kept over a restart.
+let learnedProxy = '';
+try {
+  const { address } = JSON.parse(fs.readFileSync(PROXY_FILE, 'utf8'));
+  if (net.isIP(address)) learnedProxy = address;
+} catch { /* none yet */ }
+const isProxy = (ip) => net.isIP(ip) !== 0 && (ip === learnedProxy || proxies.check(ip, net.isIPv6(ip) ? 'ipv6' : 'ipv4'));
+const forwardedChain = (headers) => String(headers['x-forwarded-for'] || '').split(',').map(plainIp);
 // Behind a trusted proxy the last address in X-Forwarded-For that is not a proxy itself (the ones before
 // it can be made up by the client). Without one, or from anybody else, the address of the connection.
 function clientAddress({ address, headers }) {
   let ip = plainIp(address);
-  const chain = String(headers['x-forwarded-for'] || '').split(',').map(plainIp);
+  const chain = forwardedChain(headers);
   while (isProxy(ip) && chain.length) {
     const next = chain.pop();
     if (!net.isIP(next)) break;
     ip = next;
   }
   return ip;
+}
+// Called after a login with the right PIN: a browser does not send X-Forwarded-For itself, so the
+// sender of this connection is a reverse proxy. Without the PIN nobody can enter one.
+function learnProxy({ address, headers }) {
+  const ip = plainIp(address);
+  if (!net.isIP(ip) || isProxy(ip) || !net.isIP(forwardedChain(headers).pop())) return;
+  learnedProxy = ip;
+  console.log(`Reverse proxy ${ip} recognised: wrong PINs behind it count per device.`);
+  try {
+    fs.mkdirSync(path.dirname(PROXY_FILE), { recursive: true });
+    fs.writeFileSync(PROXY_FILE, JSON.stringify({ address: ip }), { mode: 0o600 });
+  } catch (e) {
+    console.error('The reverse proxy could not be saved:', e.message);
+  }
 }
 
 // Only names of the local network: a web page on the internet that points its own domain at the
@@ -160,4 +182,4 @@ function joinUrl(hostHeader) {
   return baseUrl(hostHeader) + '/play';
 }
 
-module.exports = { isLocalRequest, pinFromEnvOnly, clientAddress, hostAllowed, refuseHost, sameOrigin, lanAddress, lanAddresses, ownAddress, baseUrl, joinUrl };
+module.exports = { isLocalRequest, pinFromEnvOnly, plainIp, clientAddress, learnProxy, hostAllowed, refuseHost, sameOrigin, lanAddress, lanAddresses, ownAddress, baseUrl, joinUrl };

@@ -11,7 +11,7 @@ const game = require('../game');
 const recap = require('../recap');
 const { pinMissing, setPin, tryPin } = require('../pin');
 const { sockets, claims, createClaim, CLAIM_TTL_MS } = require('../clients');
-const { isLocalRequest, pinFromEnvOnly, clientAddress, joinUrl } = require('../network');
+const { isLocalRequest, pinFromEnvOnly, plainIp, clientAddress, learnProxy, joinUrl } = require('../network');
 const { readLogTail, logEvent } = require('../log');
 const { broadcast } = require('../broadcast');
 const { qrSvg } = require('../http');
@@ -19,13 +19,15 @@ const mdns = require('../mdns');
 
 module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
   // ---------- PIN
+  const attempt = (pin) => tryPin(clientAddress(socket.handshake), plainIp(socket.handshake.address), pin);
   on('admin:auth', (data, cb) => {
     const pin = data && data.pin;
     socket.data.isAdmin = false;
     if (pin === undefined || pin === null || pin === '') return ack(cb, { ok: false }); // log out
-    const { ok, wait } = tryPin(clientAddress(socket.handshake), pin);
+    const { ok, wait } = attempt(pin);
     if (wait) return ack(cb, { ok: false, error: 'err.pinLocked', params: { s: wait } });
     socket.data.isAdmin = ok;
+    if (ok) learnProxy(socket.handshake);
     ack(cb, { ok });
   });
 
@@ -46,7 +48,7 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
   on('admin:changePin', (data, cb) => {
     if (!socket.data.isAdmin) return ack(cb, { error: 'err.noAdmin' });
     if (ENV_PIN) return ack(cb, { error: 'err.pinEnv' });
-    const { ok, wait } = tryPin(clientAddress(socket.handshake), data && data.current);
+    const { ok, wait } = attempt(data && data.current);
     if (wait) return ack(cb, { error: 'err.pinLocked', params: { s: wait } });
     if (!ok) return ack(cb, { error: 'err.pinCurrent' });
     const err = setPin(data && data.pin);

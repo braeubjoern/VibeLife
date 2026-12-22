@@ -10,14 +10,14 @@ Release notes are taken from the section of the version being released.
 - Each opponent loses life: **💧 Each opponent** on the phone and in the table view takes life from all opponents at once. You gain nothing, the amount once or the sum. **Undo** takes back everything.
 - Concede: a player gives up and is out but stays on the dashboard. **Back in the game** takes it back. The console can do both for a player.
 - Recap: after the win the dashboard shows the life of all players over the game, the placing with who eliminated whom and how, the biggest hit and the duration.
-- HTTPS with your own domain: with a reverse proxy in the local network, enter the address in the console under **Own address (HTTPS)** or in `ALLOWED_HOSTS`. QR codes and links then use it. If `ALLOWED_HOSTS` already names an own domain that has no https, write it as `http://name:3000`.
+- HTTPS with your own domain: with a reverse proxy in the local network, enter the address in the console under **Own address (HTTPS)** (or in `ALLOWED_HOSTS`), then log in there once at that address. QR codes and links use it, and VibeLife recognises the proxy by itself. If `ALLOWED_HOSTS` already names an own domain that has no https, write it as `http://name:3000`.
 - Dice: the phones and the table view spin the faces before showing the result, like the dashboard. Escape closes the dice sheet.
 - Console: during a game the addresses and the QR code fold into one line. **New game** and **Back to lobby** stand apart from the other buttons, **Reset everything** is below the settings. On phones the player cards are shorter, with colour, avatar and team behind **Edit**.
 - Phone: the actions below the life buttons share one grid with equal sizes. Your name has more room, the ★ in the top row marks the starting player.
 - Console: **New phone** is now called **New device**; the hint for a closed game names it.
 - Container: `compose.yaml` runs the image read-only, without root and without extra rights.
 - Saving: a crash or stop at the wrong moment no longer damages the saved game. A file that cannot be read is kept as `state.json.broken`.
-- Behind a reverse proxy: with the new setting `TRUSTED_PROXIES` wrong PINs count per device, so nobody can lock out the game master.
+- Behind a reverse proxy wrong PINs count per device, so a single device cannot lock out the game master. The new setting `TRUSTED_PROXIES` is only needed for several proxies in a row.
 - With `ALLOWED_HOSTS` or `PUBLIC_URL` set to an https address, the first PIN comes from `INITIAL_PIN` or `ADMIN_PIN`.
 - Fixed: the turn no longer goes to an eliminated player when someone is removed or the order is confirmed.
 - Fixed: clearing seats while the order is being confirmed goes back to seating and keeps the starting player.

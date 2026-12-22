@@ -205,6 +205,40 @@ test('PIN lockout behind a proxy: per device only for a trusted proxy', async ()
   }
 });
 
+test('reverse proxy: recognised at a login with the right PIN, kept over a restart', async () => {
+  const via = (own, fwd) => own.connect({ extraHeaders: { 'x-forwarded-for': fwd } });
+  const wrong = async (own, fwd, n) => {
+    const s = await via(own, fwd);
+    for (let i = 0; i < n; i++) await call(s, 'admin:auth', { pin: 'no' });
+    return call(s, 'admin:auth', { pin: PIN });
+  };
+  const login = async (own, fwd) => call(await via(own, fwd), 'admin:auth', { pin: PIN });
+  let own = await startServer();
+  try {
+    const file = path.join(own.dir, 'proxy.json');
+    await call(await own.connect(), 'admin:auth', { pin: PIN });
+    await login(own, 'nonsense');
+    await call(await via(own, '192.0.2.1'), 'admin:auth', { pin: 'no' });
+    assert.ok(!fs.existsSync(file), 'not without the header, an address in it and the right PIN');
+    assert.deepEqual(await login(own, '192.0.2.1'), { ok: true });
+    assert.match(JSON.parse(fs.readFileSync(file, 'utf8')).address, /^(127\.0\.0\.1|::1)$/);
+    assert.equal((await wrong(own, '192.0.2.1', 5)).error, 'err.pinLocked');
+    assert.deepEqual(await login(own, '192.0.2.2'), { ok: true }, 'another device is not affected');
+
+    await own.stop();
+    own = await startServer({ dir: own.dir });
+    assert.equal((await wrong(own, '192.0.2.1', 5)).error, 'err.pinLocked');
+    assert.deepEqual(await login(own, '192.0.2.2'), { ok: true }, 'still known after a restart');
+
+    // Made-up addresses: one wrong PIN each stays below the limit per device, not below the common one.
+    for (let i = 0; i < 50; i++) await call(await via(own, `198.51.100.${i}`), 'admin:auth', { pin: 'no' });
+    assert.equal((await login(own, '192.0.2.3')).error, 'err.pinLocked', 'all devices behind the proxy together');
+    assert.deepEqual(await call(await own.connect(), 'admin:auth', { pin: PIN }), { ok: true }, 'the direct way stays open');
+  } finally {
+    await own.stop();
+  }
+});
+
 // The PINs that must not show up in admin.json contain letters that a hex hash cannot contain by chance.
 test('first PIN: only from this computer, stored hashed with private file rights', async () => {
   const own = await startServer({ env: { ADMIN_PIN: '' } });
