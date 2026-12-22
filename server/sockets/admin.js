@@ -11,7 +11,7 @@ const game = require('../game');
 const recap = require('../recap');
 const { pinMissing, setPin, tryPin } = require('../pin');
 const { sockets, claims, createClaim, CLAIM_TTL_MS } = require('../clients');
-const { isLocalRequest, joinUrl } = require('../network');
+const { isLocalRequest, pinFromEnvOnly, clientAddress, joinUrl } = require('../network');
 const { readLogTail, logEvent } = require('../log');
 const { broadcast } = require('../broadcast');
 const { qrSvg } = require('../http');
@@ -23,7 +23,7 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
     const pin = data && data.pin;
     socket.data.isAdmin = false;
     if (pin === undefined || pin === null || pin === '') return ack(cb, { ok: false }); // log out
-    const { ok, wait } = tryPin(socket.handshake.address, pin);
+    const { ok, wait } = tryPin(clientAddress(socket.handshake), pin);
     if (wait) return ack(cb, { ok: false, error: 'err.pinLocked', params: { s: wait } });
     socket.data.isAdmin = ok;
     ack(cb, { ok });
@@ -33,6 +33,7 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
   on('admin:setupPin', (data, cb) => {
     if (!pinMissing()) return ack(cb, { error: 'err.pinExists' });
     if (!isLocalRequest(socket.handshake)) return ack(cb, { error: 'err.pinLocal' });
+    if (pinFromEnvOnly()) return ack(cb, { error: 'err.pinEnvFirst' });
     const err = setPin(data && data.pin);
     if (err) return ack(cb, err);
     socket.data.isAdmin = true;
@@ -45,7 +46,7 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
   on('admin:changePin', (data, cb) => {
     if (!socket.data.isAdmin) return ack(cb, { error: 'err.noAdmin' });
     if (ENV_PIN) return ack(cb, { error: 'err.pinEnv' });
-    const { ok, wait } = tryPin(socket.handshake.address, data && data.current);
+    const { ok, wait } = tryPin(clientAddress(socket.handshake), data && data.current);
     if (wait) return ack(cb, { error: 'err.pinLocked', params: { s: wait } });
     if (!ok) return ack(cb, { error: 'err.pinCurrent' });
     const err = setPin(data && data.pin);
@@ -72,7 +73,10 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
     if (!saved) return 'err.nothingToRestore';
     store.state = restore ? saved.state : newSession(saved.state);
     store.pendingRestore = null;
-    if (restore) recap.resume(saved.savedAt);
+    if (restore) {
+      recap.resume(saved.savedAt);
+      game.resumeTurn(saved.savedAt);
+    }
     logEvent(restore ? 'session restored' : 'new session started');
     sockets.clear();
     claims.clear();
@@ -233,42 +237,38 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
   // ---------- settings
   adminOn('admin:settings', ({ format, startingLife, sharedLife, cmdAffectsLife, autoStart, animations, turnTimer, language, directAttack, mdnsName: name, publicUrl }) => {
     const state = store.state;
-    // Local name in the network: '' = off, null = back to the default (MDNS_NAME).
+    // Check everything first: a refused message changes nothing.
+    const newName = name === undefined || name === null ? name : mdnsName(name); // '' = off, null = back to the default (MDNS_NAME)
+    if (newName === null && name !== null) return 'err.mdnsInvalid';
+    const newUrl = publicUrl === undefined ? undefined : ownUrl(publicUrl); // '' = back to the default (PUBLIC_URL, ALLOWED_HOSTS)
+    if (newUrl === null) return 'err.ownUrlInvalid';
+    if (language !== undefined && !I18N.ids.includes(language)) return 'err.languageUnknown';
+    const timerOff = turnTimer === null || turnTimer === '';
+    const newTimer = turnTimer === undefined || timerOff ? null : clampInt(turnTimer, 0, 3600);
+    if (turnTimer !== undefined && !timerOff && newTimer === null) return 'err.timerInvalid';
+    const newFormat = format === undefined ? null : formatById(format);
+    if (format !== undefined && !newFormat) return 'err.formatUnknown';
+    const newLife = startingLife === undefined ? null : clampInt(startingLife, 1, 999);
+    if (startingLife !== undefined && newLife === null) return 'err.lifeInvalid';
+
     if (name !== undefined) {
       const before = mdns.localName();
-      if (name === null) delete state.settings.mdnsName;
-      else {
-        const n = mdnsName(name);
-        if (n === null) return 'err.mdnsInvalid';
-        state.settings.mdnsName = n;
-      }
+      if (newName === null) delete state.settings.mdnsName;
+      else state.settings.mdnsName = newName;
       if (mdns.localName() !== before) mdns.restartMdns();
     }
-    // Own address for QR codes and links; empty = back to the default (PUBLIC_URL, ALLOWED_HOSTS).
-    if (publicUrl !== undefined) {
-      const u = ownUrl(publicUrl);
-      if (u === null) return 'err.ownUrlInvalid';
-      if (u) state.settings.publicUrl = u;
-      else delete state.settings.publicUrl;
-    }
-    if (language !== undefined) {
-      if (!I18N.ids.includes(language)) return 'err.languageUnknown';
-      state.settings.language = language;
-    }
+    // Own address for QR codes and links.
+    if (newUrl) state.settings.publicUrl = newUrl;
+    else if (newUrl === '') delete state.settings.publicUrl;
+    if (language !== undefined) state.settings.language = language;
     if (turnTimer !== undefined) {
       const wasOn = VL.turnsOn(state);
-      if (turnTimer === null || turnTimer === '') state.settings.turnTimer = null;
-      else {
-        const v = clampInt(turnTimer, 0, 3600);
-        if (v === null) return 'err.timerInvalid';
-        state.settings.turnTimer = v;
-      }
+      state.settings.turnTimer = newTimer;
       if (wasOn !== VL.turnsOn(state)) game.initTurns();
-      if (!(state.settings.turnTimer > 0)) game.setCombat(false); // no timer, nothing to pause
+      if (!(newTimer > 0)) game.setCombat(false); // no timer, nothing to pause
     }
     if (format !== undefined) {
-      const f = formatById(format);
-      if (!f) return 'err.formatUnknown';
+      const f = newFormat;
       state.settings.format = f.id;
       if (f.life) state.settings.sharedLife = !!f.shared; // a preset decides; a custom life keeps the mode
       if (f.life) {
@@ -277,12 +277,10 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
       }
     }
     if (startingLife !== undefined) {
-      const v = clampInt(startingLife, 1, 999);
-      if (v === null) return 'err.lifeInvalid';
-      state.settings.startingLife = v;
+      state.settings.startingLife = newLife;
       // A life total that doesn't fit the chosen format makes it a custom setting.
       const f = formatById(state.settings.format);
-      if (!f || f.life !== v) state.settings.format = 'custom';
+      if (!f || f.life !== newLife) state.settings.format = 'custom';
       if (state.phase === 'lobby') game.resetScores();
     }
     if (sharedLife !== undefined) {

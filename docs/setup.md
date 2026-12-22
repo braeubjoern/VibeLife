@@ -40,6 +40,7 @@ Update: `git pull && npm install`, then restart. Permanently on a server: see [C
 | `INITIAL_PIN` | – | First PIN, stored (hashed) only while none is set; can be changed in the console later. Used by the Android TV app |
 | `PUBLIC_URL` | – | Address for QR codes and links, e.g. `http://192.168.1.20:3000` (if the detected one is wrong). An own address set in the console wins |
 | `ALLOWED_HOSTS` | – | More names the server may be reached by, comma-separated: `game.example.net` or `.myhome` (every name ending in `.myhome`). Needed only for names outside the local network endings, see [Security](#security). The first own domain also becomes the address in QR codes and links, see [HTTPS](#https-with-your-own-domain) |
+| `TRUSTED_PROXIES` | – | Address or network of your reverse proxy, comma-separated: `192.168.1.10` or `172.30.0.0/16`. Wrong PINs then count per device, see [HTTPS](#https-with-your-own-domain) |
 | `STATE_FILE` | `data/state.json` | Game state |
 | `PIN_FILE` | `admin.json` next to `STATE_FILE` | PIN hash |
 | `LOG_DIR` | `logs/` next to `STATE_FILE` | Action log |
@@ -149,7 +150,12 @@ name keeps working too, the console just no longer shows it.
   a path is not.
 - A phone that joined under the old address counts as a new device under the new one. Set the address
   before the players join, or use **New device** in the console.
-- Behind a proxy all devices share its address, so 5 wrong PINs block the login for everybody for a while.
+- Behind a proxy all devices share its address, so 5 wrong PINs block the login for everybody for a
+  while. To count per device, set `TRUSTED_PROXIES` to the address of the proxy as VibeLife sees it
+  (the IP in front of `fwd` in the log). The proxy must set `X-Forwarded-For` itself, as in the examples
+  above. Do not enter a network that contains the phones: they could then make up their address.
+- With `ALLOWED_HOSTS` or `PUBLIC_URL` set to an https address, the first PIN cannot be set in the
+  console. Start the server once with `INITIAL_PIN`, or use `ADMIN_PIN`.
 
 ## Data and restart
 

@@ -9,7 +9,8 @@ const { store } = require('./state');
 const recap = require('./recap');
 
 const MERGE_MS = 3000; // taps of the same kind on the same target by the same actor merge into one entry
-const KEEP = 20;
+const KEEP = 20; // older changes than these are dropped once they can no longer be undone
+const MAX = 400; // limit for a flood of changes
 const UNDO_MS = 10000;
 
 // The clock; tests replace it.
@@ -44,7 +45,13 @@ recent.record = (change) => {
   for (const k of ['from', 'slot', 'ctrId', 'life', 'group', 'drain', 'src']) if (change[k] !== undefined) e[k] = change[k];
   list.push(e);
   recap.note(e);
-  if (list.length > KEEP) list.splice(0, list.length - KEEP);
+  // 1 s more than Undo allows: the changes of one group are a few milliseconds apart.
+  while (list.length > KEEP && now - list[0].at > UNDO_MS + 1000) list.shift();
+  // Only whole groups go, so Undo never takes back half of one.
+  if (list.length > MAX) {
+    const { id, group } = list[0];
+    store.state.recent = list.filter((x) => (group ? x.group !== group : x.id !== id));
+  }
 };
 
 // Reverts the player's newest change to their own scores, or their newest drain of the opponents (not

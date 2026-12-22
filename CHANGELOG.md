@@ -16,7 +16,13 @@ Release notes are taken from the section of the version being released.
 - Phone: the actions below the life buttons share one grid with equal sizes. Your name has more room, the ★ in the top row marks the starting player.
 - Console: **New phone** is now called **New device**; the hint for a closed game names it.
 - Container: `compose.yaml` runs the image read-only, without root and without extra rights.
-- Fixed: a roll keeps the player's name after they leave. Undo after removing an own counter no longer reports success. The table view shows "highest" for commander damage in the chosen language.
+- Saving: a crash or stop at the wrong moment no longer damages the saved game. A file that cannot be read is kept as `state.json.broken`.
+- Behind a reverse proxy: with the new setting `TRUSTED_PROXIES` wrong PINs count per device, so nobody can lock out the game master.
+- With `ALLOWED_HOSTS` or `PUBLIC_URL` set to an https address, the first PIN comes from `INITIAL_PIN` or `ADMIN_PIN`.
+- Fixed: the turn no longer goes to an eliminated player when someone is removed or the order is confirmed.
+- Fixed: clearing seats while the order is being confirmed goes back to seating and keeps the starting player.
+- Fixed: the turn timer of a restored game does not count the time the server was off.
+- Fixed: a roll keeps the player's name after they leave. **Undo** no longer reports success when nothing changed. The table view shows "highest" for commander damage in the chosen language.
 
 ## 0.4.1
 

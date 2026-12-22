@@ -105,7 +105,7 @@ so other modules always read it through `store`. The main fields:
 | `table` | `shape` and one seat per player (`x`, `y` from 0 to 1, `pid`) |
 | `turn` | `status` (`off`, `seating`, `confirm`, `running`), `order`, `confirmed`, `active`, `startedAt`, `combatAt`, `number`, `issue` |
 | `markers` | `monarch`, `initiative`: player id or `null` |
-| `recent` | the last 20 score changes, newest last (see below) |
+| `recent` | the last score changes, newest last: at least the last 20 and all of the past 10 s, up to 400 (see below) |
 | `attacks` | open direct attacks `{ id, from, to, dmg, cmd, slot, at, cancel }`, oldest first (see below) |
 | `roll` | the latest roll `{ id, kind, result, by, at }` or `null` |
 | `history` | course of the running game for the recap, `null` in the lobby; the pages only get the summary `recap` (see below) |
@@ -211,9 +211,12 @@ used by the Android TV app to recognise a server); `/fonts/…` from `node_modul
 - `allowRequest` accepts sockets only without `Origin`, with the request's own host or with the own
   address. `ownAddress()` in `server/network.js` returns that one: `settings.publicUrl`, else
   `PUBLIC_URL`, else the first own domain in `ALLOWED_HOSTS`.
-- `admin:setupPin` requires a loopback address, a `localhost` Host header and no `X-Forwarded-For`.
+- `admin:setupPin` requires a loopback address, a `localhost` Host header, no proxy headers and no
+  other `Origin`. With an own https address from the environment it is refused (`pinFromEnvOnly()`).
   `INITIAL_PIN` (handed over by the Android TV app) is stored once, only while no PIN exists.
-- PIN: scrypt with salt, constant-time compare, lockout after 5 failures per address.
+- PIN: scrypt with salt, constant-time compare, lockout after 5 failures per address. `clientAddress()` reads
+  `X-Forwarded-For` only from `TRUSTED_PROXIES`.
+- `state.json` is written to a temporary file and renamed. An unreadable one is kept as `state.json.broken`.
 - All user text is escaped (`VL.esc`) before it goes into HTML; CSP allows scripts only from `'self'`.
 
 ## Translations
@@ -269,6 +272,7 @@ npm run test:all                 # both
 | `test/server.test.js` | Rules over Socket.IO: join limits, start, life, commander damage, two commanders, poison, commander tax, own counters, markers, recorded changes and undo, dice, direct attacks (rules, block, markers, asking to cancel, undo group, cleanup, restore), each opponent loses life, conceding, recap, reconnect, claim QR, game master actions, settings, turns, restart and restore, new session after an update |
 | `test/runtime.test.js` | The pruned app (only the shipped dependency files) passes the server and security tests |
 | `test/log.test.js` | Action log: IP, player, event and result per line, no secrets, rotation at the size limit with at most 10 files |
+| `test/rules.test.js` | Turn order with eliminated players, conceding as a team, undo of large groups, seating changes, restored turn timer, saving during a stop |
 | `test/security.test.js` | Headers, foreign origin and host names, PIN lockout, first PIN only locally, `INITIAL_PIN`, changing the PIN, own address, hostile payloads, flood limit, oversized messages, file rights |
 | `test/gamemodes.test.js` | Bundled game modes, `GAMEMODES_DIR`, invalid and missing mode files |
 | `test/mdns.test.js` | Local name, name conflicts (`name-2`), name from the console, service announcement `_vibelife._tcp` |

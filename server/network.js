@@ -3,8 +3,9 @@
 'use strict';
 
 const fs = require('fs');
+const net = require('net');
 const os = require('os');
-const { PORT, OWN_URL_DEFAULT, ALLOWED_HOSTS, localName, IN_CONTAINER, ownUrl } = require('./config');
+const { PORT, OWN_URL_DEFAULT, ALLOWED_HOSTS, TRUSTED_PROXIES, localName, IN_CONTAINER, ownUrl } = require('./config');
 const { store } = require('./state');
 
 // The own address for QR codes and links, e.g. https://game.example.net: from the console
@@ -20,11 +21,45 @@ function ownUrls() {
 // Requests from the server machine itself (the console opens there on start). The Host header
 // has to name localhost as well: a web page that rebinds its own domain to 127.0.0.1 (DNS
 // rebinding) connects from a local address but keeps its domain in Host. Requests that came
-// through a reverse proxy (X-Forwarded-For) are never local.
+// through a reverse proxy (headers it adds, or a page address other than localhost) are never local.
 const isLocalAddress = (a) => /^(::1|127\.\d+\.\d+\.\d+|::ffff:127\.\d+\.\d+\.\d+)$/.test(String(a || ''));
 const isLocalHost = (host) => /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])(:\d+)?$/i.test(String(host || ''));
-const isLocalRequest = (handshake) =>
-  isLocalAddress(handshake.address) && isLocalHost(handshake.headers.host) && !handshake.headers['x-forwarded-for'];
+const PROXY_HEADERS = ['x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-real-ip', 'forwarded', 'via'];
+function isLocalRequest({ address, headers }) {
+  if (!isLocalAddress(address) || !isLocalHost(headers.host) || PROXY_HEADERS.some((h) => headers[h])) return false;
+  if (!headers.origin) return true;
+  try { return isLocalHost(new URL(headers.origin).host); } catch { return false; }
+}
+// A proxy on this machine that adds none of these headers cannot be told apart from a local browser.
+// So with an own https address from the environment the first PIN has to come from there too.
+const pinFromEnvOnly = () => OWN_URL_DEFAULT.startsWith('https:');
+
+// ---------- the address of a client, for the PIN lockout
+const plainIp = (a) => String(a || '').trim().replace(/^::ffff:(?=\d+\.)/i, '');
+const proxies = new net.BlockList();
+for (const entry of TRUSTED_PROXIES) {
+  const [ip, bits] = entry.split('/');
+  try {
+    const type = net.isIPv6(ip) ? 'ipv6' : 'ipv4';
+    if (bits === undefined) proxies.addAddress(ip, type);
+    else proxies.addSubnet(ip, /^\d+$/.test(bits) ? Number(bits) : NaN, type);
+  } catch {
+    console.warn(`TRUSTED_PROXIES: "${entry.slice(0, 60)}" is not an address or network, ignored.`);
+  }
+}
+const isProxy = (ip) => net.isIP(ip) !== 0 && proxies.check(ip, net.isIPv6(ip) ? 'ipv6' : 'ipv4');
+// Behind a trusted proxy the last address in X-Forwarded-For that is not a proxy itself (the ones before
+// it can be made up by the client). Without one, or from anybody else, the address of the connection.
+function clientAddress({ address, headers }) {
+  let ip = plainIp(address);
+  const chain = String(headers['x-forwarded-for'] || '').split(',').map(plainIp);
+  while (isProxy(ip) && chain.length) {
+    const next = chain.pop();
+    if (!net.isIP(next)) break;
+    ip = next;
+  }
+  return ip;
+}
 
 // Only names of the local network: a web page on the internet that points its own domain at the
 // server's address (DNS rebinding) sends that domain in Host and is refused. Allowed are IP
@@ -125,4 +160,4 @@ function joinUrl(hostHeader) {
   return baseUrl(hostHeader) + '/play';
 }
 
-module.exports = { isLocalRequest, hostAllowed, refuseHost, sameOrigin, lanAddress, lanAddresses, ownAddress, baseUrl, joinUrl };
+module.exports = { isLocalRequest, pinFromEnvOnly, clientAddress, hostAllowed, refuseHost, sameOrigin, lanAddress, lanAddresses, ownAddress, baseUrl, joinUrl };

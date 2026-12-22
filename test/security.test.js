@@ -180,6 +180,31 @@ test('PIN guessing is locked out after 5 attempts', async () => {
   }
 });
 
+test('PIN lockout behind a proxy: per device only for a trusted proxy', async () => {
+  const wrong = async (own, fwd, n) => {
+    const s = await own.connect({ extraHeaders: { 'x-forwarded-for': fwd } });
+    for (let i = 0; i < n; i++) await call(s, 'admin:auth', { pin: '0000' });
+    return call(s, 'admin:auth', { pin: PIN });
+  };
+  const right = async (own, fwd) => call(await own.connect({ extraHeaders: { 'x-forwarded-for': fwd } }), 'admin:auth', { pin: PIN });
+  const trusted = await startServer({ env: { TRUSTED_PROXIES: 'nonsense/99, 127.0.0.0/8, ::1' } });
+  try {
+    assert.match(trusted.log(), /TRUSTED_PROXIES: "nonsense\/99"/);
+    assert.equal((await wrong(trusted, '192.0.2.1', 5)).error, 'err.pinLocked');
+    assert.deepEqual(await right(trusted, '192.0.2.2'), { ok: true }, 'another device is not affected');
+    assert.equal((await right(trusted, '192.0.2.9, 192.0.2.1')).error, 'err.pinLocked', 'a made-up address in front does not help');
+  } finally {
+    await trusted.stop();
+  }
+  const plain = await startServer();
+  try {
+    assert.equal((await wrong(plain, '192.0.2.1', 5)).error, 'err.pinLocked');
+    assert.equal((await right(plain, '192.0.2.2')).error, 'err.pinLocked', 'the header is not believed without the setting');
+  } finally {
+    await plain.stop();
+  }
+});
+
 // The PINs that must not show up in admin.json contain letters that a hex hash cannot contain by chance.
 test('first PIN: only from this computer, stored hashed with private file rights', async () => {
   const own = await startServer({ env: { ADMIN_PIN: '' } });
@@ -197,6 +222,10 @@ test('first PIN: only from this computer, stored hashed with private file rights
     assert.equal((await call(remote, 'admin:setupPin', { pin: 'pin-9999' })).error, 'err.pinLocal', 'not localhost in Host');
     const proxied = await own.connect({ extraHeaders: { 'x-forwarded-for': '192.0.2.1' } });
     assert.equal((await call(proxied, 'admin:setupPin', { pin: 'pin-9999' })).error, 'err.pinLocal', 'through a reverse proxy');
+    for (const h of ['x-real-ip', 'forwarded', 'x-forwarded-proto', 'via']) {
+      const s = await own.connect({ extraHeaders: { [h]: 'x' } });
+      assert.equal((await call(s, 'admin:setupPin', { pin: 'pin-9999' })).error, 'err.pinLocal', h);
+    }
     const local = await own.connect();
     assert.equal((await call(local, 'admin:setupPin', { pin: '12' })).error, 'err.pinShort');
     assert.deepEqual(await call(local, 'admin:setupPin', { pin: 'pin-9999' }), { ok: true });
@@ -206,6 +235,19 @@ test('first PIN: only from this computer, stored hashed with private file rights
     assert.ok(rec.hash && !JSON.stringify(rec).includes('pin-9999'), 'PIN not stored in plain text');
     if (process.platform !== 'win32') assert.equal(fs.statSync(file).mode & 0o777, 0o600);
     assert.deepEqual(await call(await own.connect(), 'admin:auth', { pin: 'pin-9999' }), { ok: true });
+  } finally {
+    await own.stop();
+  }
+});
+
+test('first PIN: with an own https address only from the environment', async () => {
+  const own = await startServer({ env: { ADMIN_PIN: '', ALLOWED_HOSTS: 'game.example.net' } });
+  try {
+    // A proxy on this machine that adds no headers looks like a local browser.
+    const bare = await own.connect();
+    assert.equal((await call(bare, 'admin:setupPin', { pin: 'pin-9999' })).error, 'err.pinEnvFirst');
+    const page = await own.connect({ extraHeaders: { origin: 'https://game.example.net' } });
+    assert.equal((await call(page, 'admin:setupPin', { pin: 'pin-9999' })).error, 'err.pinLocal');
   } finally {
     await own.stop();
   }

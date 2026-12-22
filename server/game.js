@@ -51,8 +51,8 @@ function setCombat(on) {
 function startTurns() {
   const t = store.state.turn;
   t.status = 'running';
-  t.active = 0;
-  restartClock(t);
+  t.active = -1;
+  stepTurn(1); // the first one in the order who is still in the game
   t.number = t.number || 1;
 }
 
@@ -73,10 +73,27 @@ function stepTurn(dir) {
   restartClock(t);
 }
 
-// The seating changed: an order that is being confirmed has to be confirmed again.
+// Who an order to confirm starts with: once turns have been played, whoever is on turn (play goes on
+// with them), before that the starting player.
+function confirmFrom() {
+  const t = store.state.turn;
+  return t.number > 0 && findPlayer(t.order[t.active]) ? t.order[t.active] : store.state.startPlayerId;
+}
+
+// The seating changed: an order that is being confirmed has to be confirmed again, once everybody has a seat.
 function seatingChanged() {
   const t = store.state.turn;
-  if (t.status === 'confirm') beginConfirm(t.order[0]);
+  if (t.status !== 'confirm') return;
+  if (VL.seatingComplete(store.state)) beginConfirm(confirmFrom());
+  else t.status = 'seating'; // keeps the order: confirmFrom() still knows who was on turn
+}
+
+// A session saved at savedAt goes on: the time the server was off does not count for the turn timer.
+function resumeTurn(savedAt) {
+  const t = store.state.turn;
+  const off = Math.max(0, Date.now() - savedAt);
+  if (t.startedAt) t.startedAt += off;
+  if (t.combatAt) t.combatAt += off;
 }
 
 // ---------------------------------------------------------------- life
@@ -192,19 +209,23 @@ function applyCmd(target, fromId, delta, slot, life) {
 // Undo of a recorded change (recent.undo): the opposite delta, without recording it. Clamping applies
 // as usual, so a value someone else changed in between never goes past its limits. Commander damage
 // gives life back only if the damage had taken life (entry.life), whatever the setting is now.
-// Returns false if the player or the counter is gone, so there was nothing to revert.
+// Returns false if nothing changed: the player or the counter is gone, or the value was reset since.
 function revert(e) {
   const p = findPlayer(e.pid);
   if (!p) return false;
-  if (e.kind === 'ctr' && !p.counters.some((c) => c.id === e.ctrId)) return false;
+  const values = () => JSON.stringify([p.life, p.cmd, p.poison, p.tax, p.counters]);
+  const before = values();
   if (e.kind === 'life') addLife(p, -e.delta);
   else if (e.kind === 'poison') changePoison(p, -e.delta);
   else if (e.kind === 'tax') changeTax(p, e.slot, -e.delta);
   else if (e.kind === 'ctr') changeCounter(p, e.ctrId, -e.delta);
   else if (e.kind === 'cmd') applyCmd(p, e.from, -e.delta, e.slot, e.life);
   // The attacker took markers with this attack: back to the defender, unless they have moved on since.
-  for (const [kind, to] of Object.entries(e.markers || {})) if (store.state.markers[kind] === to) setMarker(kind, p.id);
-  return true;
+  let changed = values() !== before;
+  for (const [kind, to] of Object.entries(e.markers || {})) {
+    if (store.state.markers[kind] === to) { setMarker(kind, p.id); changed = true; }
+  }
+  return changed;
 }
 
 // Switch between one and two commanders. Switching back to one drops the damage counted for the
@@ -244,16 +265,18 @@ function drain(p, n, gain) {
 // ---------------------------------------------------------------- conceding
 
 // p gives up (or takes it back). As when a player leaves a game of Magic, their turn ends and their
-// markers go to the player on turn; without turn tracking the markers become free.
+// markers go to the player on turn; without turn tracking the markers become free. In Two-Headed Giant
+// the whole team is out, so this counts for the team mates too.
 function concede(p, on) {
   const state = store.state;
   if (VL.concedeState(p, state) !== (on ? 'on' : 'off')) return 'err.notPossible';
   p.conceded = !!on;
   if (!on || VL.winner(state)) return null;
   const t = state.turn;
-  if (t.status === 'running' && t.order[t.active] === p.id) stepTurn(1);
+  const out = (VL.teamOf(p, state) || [p]).map((q) => q.id);
+  if (t.status === 'running' && out.includes(t.order[t.active])) stepTurn(1);
   const next = VL.activePlayer(state);
-  for (const kind of MARKERS) if (state.markers[kind] === p.id) setMarker(kind, next && !VL.isDead(next, state) ? next.id : null);
+  for (const kind of MARKERS) if (out.includes(state.markers[kind])) setMarker(kind, next && !VL.isDead(next, state) ? next.id : null);
   return null;
 }
 
@@ -418,17 +441,16 @@ function removePlayer(id) {
   if (t.status === 'running') {
     const wasActive = k === t.active;
     t.order.splice(k, 1);
-    if (k < t.active) t.active -= 1;
-    if (t.active >= t.order.length) t.active = 0;
-    if (wasActive) restartClock(t);
     if (!t.order.length) state.turn = freshTurn();
+    else if (wasActive) { t.active = k - 1; stepTurn(1); } // on to the next one who is still in
+    else if (k < t.active) t.active -= 1;
   } else if (t.status === 'confirm') {
     t.status = 'seating';
   }
 }
 
 module.exports = {
-  initTurns, beginConfirm, restartClock, setCombat, startTurns, stepTurn, seatingChanged,
+  initTurns, beginConfirm, restartClock, setCombat, startTurns, stepTurn, confirmFrom, seatingChanged, resumeTurn,
   addLife, setLife, syncSharedLife, resetScores, changeCmd, setPartner,
   attack, answerAttack, askCancelAttack, keepAttack, withdrawAttack, clearAttacks, pruneAttacks,
   drain, concede,

@@ -41,6 +41,8 @@ const ALLOWED_HOSTS = [...hostEntries.filter((h) => h.startsWith('.')), ...hostN
 const hostUrl = hostNames.find((h) => h.includes('://') || !localName(hostOf(h)));
 // The own address without a setting in the console ('' = none: the network address is used).
 const OWN_URL_DEFAULT = PUBLIC_URL.replace(/\/+$/, '') || ownUrl(hostUrl);
+// Reverse proxies whose X-Forwarded-For is believed: addresses or networks, "192.168.1.10,172.30.0.0/16".
+const TRUSTED_PROXIES = String(process.env.TRUSTED_PROXIES || '').split(',').map((s) => s.trim()).filter(Boolean);
 // Set by the Dockerfile: the container's own network address is useless for phones.
 const IN_CONTAINER = /^(1|true|yes)$/i.test(process.env.VIBELIFE_CONTAINER || '');
 const STATE_FILE = process.env.STATE_FILE || path.join(ROOT, 'data', 'state.json');
@@ -93,7 +95,7 @@ const AVATAR_IDS = new Set(AVATARS.ids);
 const TABLE_SHAPES = ['round', 'rect', 'square'];
 
 module.exports = {
-  ROOT, PORT, ENV_PIN, MIN_PIN, ownUrl, OWN_URL_DEFAULT, ALLOWED_HOSTS, localName, IN_CONTAINER, STATE_FILE, PIN_FILE,
+  ROOT, PORT, ENV_PIN, MIN_PIN, ownUrl, OWN_URL_DEFAULT, ALLOWED_HOSTS, TRUSTED_PROXIES, localName, IN_CONTAINER, STATE_FILE, PIN_FILE,
   LOG_DIR, LOG_MAX_BYTES, LOG_FILES, mdnsName, MDNS_DEFAULT, OPEN_BROWSER, GAMEMODES_DIR, VERSION,
   MAX_PLAYERS, MAX_TEAMS, MAX_NAME, PALETTE, COLOR_IDS, AVATAR_IDS, TABLE_SHAPES,
 };

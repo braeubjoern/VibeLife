@@ -315,13 +315,13 @@ test('changes: taps merge within 3 seconds, the console is marked', async () => 
   await call(gm, 'admin:life', { id: b.id, value: 30 });
   st = await nextState(gm, (st) => playerIn(st, b.id).life === 30);
   assert.deepEqual((({ pid, delta, by }) => ({ pid, delta, by }))(st.recent.at(-1)), { pid: b.id, delta: -10, by: 'gm' });
-  // At most 20 entries, alternating actors so nothing merges.
+  // Nothing that can still be undone is dropped (alternating actors, so nothing merges); limits: test/rules.test.js.
   for (let i = 0; i < 12; i++) {
     await call(gm, 'admin:poison', { id: b.id, delta: 1 });
     await call(b.socket, 'player:poison', { delta: 1 });
   }
   st = await nextState(gm, (st) => playerIn(st, b.id).poison === 24);
-  assert.equal(st.recent.length, 20);
+  assert.equal(st.recent.length, 30);
   await call(gm, 'admin:toLobby');
   st = await nextState(gm, (st) => st.phase === 'lobby');
   assert.deepEqual(st.recent, [], 'back to the lobby clears the changes');
@@ -555,6 +555,13 @@ test('settings: formats set the life total, a different total makes it custom', 
   assert.equal((await call(gm, 'admin:settings', { format: 'standard' })).error, 'err.formatUnknown');
   assert.equal((await call(gm, 'admin:settings', { startingLife: 'abc' })).error, 'err.lifeInvalid');
   assert.equal((await call(gm, 'admin:settings', { language: 'xx' })).error, 'err.languageUnknown');
+  st = gm.last.settings;
+  assert.equal((await call(gm, 'admin:settings', { startingLife: 25, turnTimer: 60, language: 'de', publicUrl: 'a b' })).error, 'err.ownUrlInvalid');
+  assert.equal((await call(gm, 'admin:settings', { language: 'de', format: 'commander', startingLife: 'abc' })).error, 'err.lifeInvalid');
+  await call(gm, 'admin:settings', { autoStart: false }); // brings a new state
+  const after = await nextState(gm, (x) => x.settings.autoStart === false);
+  assert.deepEqual({ ...after.settings, autoStart: st.autoStart }, st, 'a refused message changes nothing');
+  await call(gm, 'admin:settings', { autoStart: st.autoStart });
   assert.deepEqual(await call(gm, 'admin:settings', { language: 'de' }), { ok: true });
   await call(gm, 'admin:settings', { language: 'en' });
 });

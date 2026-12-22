@@ -62,10 +62,7 @@ module.exports = ({ adminOn }) => {
     if (action === 'fixOrder') {
       if (!VL.seatingComplete(state)) return 'err.seatAllFirst';
       if (!state.startPlayerId) return 'err.drawFirst';
-      // Once turns have been played, the order is re-confirmed starting with whoever is on turn
-      // and play continues with them.
-      const fromId = t.number > 0 && findPlayer(t.order[t.active]) ? t.order[t.active] : state.startPlayerId;
-      game.beginConfirm(fromId);
+      game.beginConfirm(game.confirmFrom());
     } else if (action === 'skipConfirm') {
       if (t.status !== 'confirm') return 'err.nothingToConfirm';
       game.startTurns();
