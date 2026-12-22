@@ -548,7 +548,7 @@
 
   /* ================================================================ modes: /dash (display only), /admin (console), / (both) */
   .console-title, #fsBtn, .ci-wrap, .console-info, .ci-help { display: none; }
-  body.mode-dash #adminBtn, body.mode-dash #adminModal { display: none !important; }
+  body.mode-dash #adminBtn { display: none !important; }
   body.mode-dash #fsBtn { display: inline-flex; transition: opacity 0.4s; }
   body.mode-dash.idle, body.mode-dash.idle * { cursor: none !important; }
   body.mode-dash.idle #fsBtn { opacity: 0; }
@@ -557,7 +557,6 @@
   body.mode-admin main, body.mode-admin #draw, body.mode-admin #rollOv, body.mode-admin #winner, body.mode-admin #adminBtn { display: none !important; }
   body.mode-admin .console-title { @apply block font-heading text-[0.85rem] font-bold uppercase tracking-[0.18em] text-mist-500; }
   body.mode-admin #adminModal { position: static; background: none; backdrop-filter: none; padding: 1.5rem 2vw 3rem; overflow: visible; }
-  body.mode-admin #adminModal .close { display: none; }
   body.mode-admin .modal-box { width: min(1100px, 100%); }
   body.mode-admin .console-info { @apply mb-2 grid gap-4; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
 }

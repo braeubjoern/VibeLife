@@ -14,6 +14,7 @@ Release notes are taken from the section of the version being released.
 - Dice: the phones and the table view spin the faces before showing the result, like the dashboard. Escape closes the dice sheet.
 - Console: during a game the addresses and the QR code fold into one line. **New game** and **Back to lobby** stand apart from the other buttons, **Reset everything** is below the settings. On phones the player cards are shorter, with colour, avatar and team behind **Edit**.
 - Phone: the actions below the life buttons share one grid with equal sizes. Your name has more room, the ★ in the top row marks the starting player.
+- Dashboard at `/`: **⚙ Game master** opens the console in a new tab instead of over the scoreboard.
 - Console: **New phone** is now called **New device**; the hint for a closed game names it.
 - Container: `compose.yaml` runs the image read-only, without root and without extra rights.
 - Saving: a crash or stop at the wrong moment no longer damages the saved game. A file that cannot be read is kept as `state.json.broken`.

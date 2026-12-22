@@ -20,7 +20,7 @@
   <div class="console-title" data-i18n="top.console">Game master console</div>
   <button id="fsBtn" class="btn icon-btn" data-i18n="top.fullscreen" data-i18n-title="top.fullscreenTitle">⛶ Fullscreen</button>
   <button id="reloadBtn" class="btn icon-btn reload-btn hidden" data-i18n-title="top.reload" aria-label="Reload">↻</button>
-  <button id="adminBtn" class="btn icon-btn" data-i18n="top.admin" data-i18n-title="top.adminTitle">⚙ Game master</button>
+  <a id="adminBtn" class="btn icon-btn no-underline" href="/admin" target="_blank" rel="noopener" data-i18n="top.admin" data-i18n-title="top.adminTitle">⚙ Game master</a>
 </header>
 
 <main>
@@ -80,11 +80,10 @@
 <!-- Admin -->
 <div id="adminModal" class="modal hidden">
   <div class="modal-box">
-    <button class="close" data-close>✕</button>
     <!-- Addresses and QR code: open in the lobby, one line during a game (console.js) -->
     <details id="consoleHead" class="ci-wrap" open>
       <summary><span class="ci-sum" data-i18n="ci.head">Connect devices</span> <span id="headStatus" class="ci-sum-status"></span></summary>
-      <!-- Only in console mode (/admin): how to bring up the dashboard, live status -->
+      <!-- How to bring up the dashboard, live status -->
       <div id="consoleInfo" class="console-info">
         <div class="ci-card">
           <h3 data-i18n="ci.dash">Dashboard</h3>

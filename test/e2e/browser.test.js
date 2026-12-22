@@ -585,6 +585,19 @@ test('phone in portrait: the game master button on / is visible, nothing sticks 
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth) <= width, 'no horizontal scrolling');
 }));
 
+test('dashboard on /: the console opens in a new tab, the dashboard stays', { skip }, () => run(async () => {
+  const p = await page('main-desktop', { viewport: { width: 1300, height: 900 } });
+  await p.goto(srv.url + '/');
+  for (let i = 0; i < 2; i++) {
+    const [tab] = await Promise.all([p.context().waitForEvent('page'), p.click('#adminBtn')]);
+    await tab.waitForSelector('#pinInput, #adminActions', { state: 'visible' });
+    assert.equal(new URL(tab.url()).pathname, '/admin');
+    await tab.close();
+  }
+  assert.equal(new URL(p.url()).pathname, '/');
+  assert.equal(await p.isVisible('#adminModal'), false, 'no console over the dashboard');
+}));
+
 test('desktop browser: no "install as app"', { skip }, () => run(async () => {
   const p = await page('desktop', { viewport: { width: 1300, height: 900 } });
   await p.goto(srv.url + '/play');

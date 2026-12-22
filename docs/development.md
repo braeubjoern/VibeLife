@@ -24,7 +24,7 @@ server/
   sockets/admin.js    console events (admin:*)
   sockets/table.js    seats and turns (admin:seat, admin:seatPos, admin:table, admin:turn)
 gamemodes/            game modes (formats), one JSON file each, read at start; see gamemodes/README.md
-public/index.html     dashboard (/dash), console (/admin), both (/)
+public/index.html     dashboard (/dash), console (/admin), dashboard with a link to the console (/)
   display.js          dashboard: lobby, tiles, change badges, draw and roll overlays
   console.js          game master console (players, table, settings, "New device")
   fx.js               life effects (blood, sparks)

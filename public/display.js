@@ -1,10 +1,10 @@
-// Dashboard (/dash, the TV) and game master console (/admin); / shows both on one screen.
+// Dashboard (/dash, the TV) and game master console (/admin); / is the dashboard with a link to the console.
 // Renders the state the server pushes over Socket.IO; console actions are 'admin:*' messages,
 // answered only after the PIN login.
 (() => {
   const $ = (id) => document.getElementById(id);
-  // /dash = dashboard (display only), /admin = game master console (laptop), / = both on one screen
-  const MODE = /^\/dash\b/.test(location.pathname) ? 'dash' : /^\/admin\b/.test(location.pathname) ? 'admin' : 'combined';
+  // /dash = dashboard (display only), /admin = game master console (laptop), / = dashboard with a link to the console
+  const MODE = /^\/dash\b/.test(location.pathname) ? 'dash' : /^\/admin\b/.test(location.pathname) ? 'admin' : 'main';
   document.body.classList.add('mode-' + MODE);
   // The about page leads back here.
   document.querySelectorAll('.about-link').forEach((a) => { a.href = '/about?from=' + location.pathname; });
@@ -88,7 +88,7 @@
       if (running) renderBoard();
       else { clearGameOverlays(); renderLobby(); }
     }
-    if (MODE !== 'dash') consoleUi.render();
+    if (MODE === 'admin') consoleUi.render();
   }
 
   // Avatar with a green (connected) or red (not connected) frame.

@@ -1,4 +1,4 @@
-// Game master console (/admin, and the admin dialog on /): PIN login, players, settings, the table
+// Game master console (/admin): PIN login, players, settings, the table
 // editor, turns and the code that moves a player to a new device. Actions are 'admin:*' messages,
 // answered only after the PIN login. display.js calls init() once with the page (its socket, mode
 // and the current state) and render() after every state update.
@@ -44,7 +44,7 @@ window.VLConsole = {
 
     // ---------------------------------------------------------------- admin login on (re)connect
     socket.on('connect', () => {
-      const pin = MODE !== 'dash' && sessionStorage.getItem('vl-pin');
+      const pin = MODE === 'admin' && sessionStorage.getItem('vl-pin');
       if (pin) socket.emit('admin:auth', { pin }, (r) => { isAdmin = r.ok; renderAdmin(); });
     });
 
@@ -53,16 +53,6 @@ window.VLConsole = {
     // ---------------------------------------------------------------- admin
     const modal = $('adminModal');
     if (MODE === 'admin') modal.classList.remove('hidden');
-    const closeModal = () => { if (MODE !== 'admin') modal.classList.add('hidden'); };
-    $('adminBtn').onclick = () => {
-      modal.classList.remove('hidden');
-      renderAdmin();
-      if (!isAdmin) setTimeout(() => $('pinInput').focus(), 50);
-    };
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal || e.target.closest('[data-close]')) closeModal();
-    });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && claimModal.classList.contains('hidden')) closeModal(); });
 
     // First start: set the admin PIN (only accepted from the server machine itself).
     const IS_LOCAL = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(location.hostname);

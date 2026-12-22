@@ -250,7 +250,7 @@ one tile per player, placed like the seats at the table. Teams share a frame. Th
 the format and, with the turn timer, the round, the active player and the time left.
 
 **⛶ Fullscreen** hides the button and the mouse pointer after 3 seconds. `/` shows the same view
-with a **⚙ Game master** button that opens the console.
+with a **⚙ Game master** button that opens the console in a new tab.
 
 ### Tiles
 
