@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const VL = require('../public/common.js');
 const { store, freshTurn, findPlayer, syncSeats } = require('./state');
 const recent = require('./recent');
+const recap = require('./recap');
 
 // ---------------------------------------------------------------- turns
 
@@ -87,9 +88,9 @@ function lifeGroup(p) {
 }
 // Score changes with an actor `by` (a player id or 'gm') are recorded in state.recent; without one
 // (undo, rules that follow from another change) they are not.
-function addLife(p, delta, by, group, drain) {
+function addLife(p, delta, by, group, { drain, src } = {}) {
   for (const q of lifeGroup(p)) q.life += delta;
-  if (by) recent.record({ pid: p.id, kind: 'life', delta, by, group, drain });
+  if (by) recent.record({ pid: p.id, kind: 'life', delta, by, group, drain, src });
 }
 function setLife(p, value, by) {
   const delta = value - p.life;
@@ -117,6 +118,7 @@ function resetScores() {
     for (const c of p.counters) c.value = 0; // own counters stay for the next game
   }
   recent.clear();
+  recap.clear();
   clearAttacks();
 }
 
@@ -234,8 +236,8 @@ function drain(p, n, gain) {
   if (!Number.isInteger(n) || n < 1 || n > DRAIN_MAX || !DRAIN_GAINS.includes(gain)) return 'err.notPossible';
   const targets = VL.opponentsOf(store.state, p); // before anyone loses life: a whole team loses for each player
   const group = crypto.randomBytes(4).toString('hex');
-  for (const o of targets) addLife(o, -n, p.id, group, true);
-  if (gain !== 'none') addLife(p, gain === 'sum' ? n * targets.length : n, p.id, group, true);
+  for (const o of targets) addLife(o, -n, p.id, group, { drain: true });
+  if (gain !== 'none') addLife(p, gain === 'sum' ? n * targets.length : n, p.id, group, { drain: true });
   return null;
 }
 
@@ -299,7 +301,7 @@ function answerAttack(id, block, blockCmd, by) {
   const group = crypto.randomBytes(4).toString('hex');
   const normal = at.dmg - at.cmd - block;
   const cmd = at.cmd - blockCmd;
-  if (normal > 0) addLife(d, -normal, by, group);
+  if (normal > 0) addLife(d, -normal, by, group, { src: at.from });
   if (cmd > 0) changeCmd(d, at.from, cmd, at.slot, by, group);
   // Combat damage to the monarch or the player with the initiative gives that marker to the attacker.
   // The first entry of the attack keeps which markers moved, so undoing the attack gives them back (revert).
@@ -396,6 +398,7 @@ function startGame() {
   state.phase = 'running';
   state.round += 1;
   initTurns();
+  recap.start();
   return null;
 }
 

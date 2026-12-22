@@ -344,3 +344,27 @@ test('direct attack: opponents, form limits, block maths, texts', () => {
   assert.doesNotMatch(VL.attackSheetHtml(s, { ...a, partner: true }, { cmd: 0 }), /data-atk-slot/);
   assert.match(VL.attackSheetHtml(s, { ...a, partner: true }, { dmg: 3, cmd: 1 }), /data-atk-slot="2"/);
 });
+
+test('recap: duration, marker positions, places and escaped names', () => {
+  const R = require('../public/recap.js');
+  I18N.setLang('en');
+  assert.equal(R.duration(20000), '1 min');
+  assert.equal(R.duration(59 * 60000), '59 min');
+  assert.equal(R.duration(125 * 60000), '2:05 h');
+  const ys = R.spread([{ x: 50, y: 0 }, { x: 50, y: 0 }, { x: 52, y: 0 }, { x: 90, y: 0 }], 6, 13).map((m) => m.y);
+  assert.deepEqual(ys, [0, 13, 26, 0], 'markers on the same spot move apart, inside the chart');
+  const player = (id, name) => ({ id, name, color: 'red', team: 0 });
+  const state = {
+    settings: { sharedLife: false }, palette: [], players: [player('a', '<b>A'), player('b', 'B')],
+    recap: { ms: 60000, points: [{ t: 0, life: { a: 40, b: 40 } }, { t: 30000, life: { a: 40, b: 0 } }], outs: [{ pid: 'b', by: 'a', how: 'cmd', t: 30000 }], hit: { pid: 'b', by: 'a', n: 40 } },
+  };
+  const html = R.html(state);
+  assert.doesNotMatch(html, /<b><b>A/);
+  assert.match(html, /by &lt;b&gt;A · commander/);
+  assert.equal((html.match(/class="rec-line/g) || []).length, 2);
+  assert.equal(R.html({ ...state, recap: null }), '');
+  // Two go out together: they share a place, the next one down follows.
+  const four = { ...state, phase: 'running', players: ['a', 'b', 'c', 'd'].map((id) => ({ ...player(id, id), life: id === 'a' ? 9 : 0, cmd: {}, poison: 0 })),
+    recap: { ...state.recap, outs: [{ pid: 'd', t: 1 }, { pid: 'b', t: 5 }, { pid: 'c', t: 5 }] } };
+  assert.deepEqual(R.places(four).map((x) => [x.p.id, x.place]), [['a', 1], ['b', 2], ['c', 2], ['d', 3]]);
+});

@@ -9,6 +9,7 @@ const game = require('./game');
 const { pinMissing } = require('./pin');
 const { connectedCount } = require('./clients');
 const mdns = require('./mdns');
+const recap = require('./recap');
 
 let io = null; // the Socket.IO server, set by attach()
 const attach = (server) => { io = server; };
@@ -52,6 +53,7 @@ function publicState() {
     recent: state.recent,
     roll: state.roll,
     attacks: state.attacks,
+    recap: recap.summary(), // null until the game is won
     serverNow: Date.now(),
     displays: displayCount(),
     restore: pendingRestore && {
@@ -66,6 +68,7 @@ function publicState() {
 function broadcast() {
   // Score changes can eliminate a player or end the game: their open attacks go before anyone sees them.
   game.pruneAttacks();
+  recap.track();
   io.emit('state', publicState());
   if (!store.pendingRestore) scheduleSave(); // keep the saved session on disk until the decision
 }

@@ -11,6 +11,7 @@ server/
   state.js            game state: fresh state, load/save, player helpers
   game.js             game rules: turns, life, commander damage, poison, tax, counters, markers, dice, direct attacks
   recent.js           the last score changes (dashboard badges) and undo
+  recap.js            course of the game for the recap after it (life totals, who went out how, biggest hit)
   broadcast.js        publicState() and broadcast() to all clients
   clients.js          connected players, one-time codes for "New device"
   pin.js              admin PIN and login attempts
@@ -27,6 +28,7 @@ public/index.html     dashboard (/dash), console (/admin), both (/)
   display.js          dashboard: lobby, tiles, change badges, draw and roll overlays
   console.js          game master console (players, table, settings, "New device")
   fx.js               life effects (blood, sparks)
+  recap.js            recap under the winner (chart and facts)
 public/play.html      phones (/play)
   play.js             join, waiting and game screen of one player
   table.js, shared.js several players on one phone (table view)
@@ -106,6 +108,7 @@ so other modules always read it through `store`. The main fields:
 | `recent` | the last 20 score changes, newest last (see below) |
 | `attacks` | open direct attacks `{ id, from, to, dmg, cmd, slot, at }`, oldest first (see below) |
 | `roll` | the latest roll `{ id, kind, result, by, at }` or `null` |
+| `history` | course of the running game for the recap, `null` in the lobby; the pages only get the summary `recap` (see below) |
 
 - `cmd` maps an opponent's id to the damage received from their commanders, `[first, second]`; the
   second only counts while that opponent plays two commanders (`partner`). `VL.cmdValue(p, id, slot)`
@@ -130,6 +133,11 @@ so other modules always read it through `store`. The main fields:
   did it can undo the opponents' entries too (`VL.canUndo()`).
 - `conceded` counts as out in `VL.isDead()`. `game.concede()` also ends the player's turn and passes on
   their markers.
+- `server/recap.js` keeps `history`: `points` (life totals, changes within 3 s are one point), `changes`
+  (what cost life; undone ones are removed) and `outs` (who went out when, how and by whom). `track()`
+  runs in `broadcast()` and compares the state with it. `publicState().recap` is `null` until the game is
+  won, then `{ ms, points, outs, hit }`. Corrections by the game master are no hits. After a restart the
+  time the server was off does not count.
 - `roll.by` is a player id or `'gm'`. Each roll gets a higher `id`, so a page animates it only once.
   A player can roll once every 2 s.
 - `publicState()` (`server/broadcast.js`) is sent as `state` to everyone: the fields above without
@@ -218,13 +226,13 @@ npm run test:all                 # both
 | File | Covers |
 |------|--------|
 | `test/unit.test.js` | `public/common.js` (elimination incl. poison, winner, table, timer, counters, change and roll texts, attack forms and texts, default names), avatars, translations complete in EN and DE, license files up to date |
-| `test/server.test.js` | Rules over Socket.IO: join limits, start, life, commander damage, two commanders, poison, commander tax, own counters, markers, recorded changes and undo, dice, direct attacks (rules, block, undo group, cleanup, restore), reconnect, claim QR, game master actions, settings, turns, restart and restore, new session after an update |
+| `test/server.test.js` | Rules over Socket.IO: join limits, start, life, commander damage, two commanders, poison, commander tax, own counters, markers, recorded changes and undo, dice, direct attacks (rules, block, undo group, cleanup, restore), recap, reconnect, claim QR, game master actions, settings, turns, restart and restore, new session after an update |
 | `test/runtime.test.js` | The pruned app (only the shipped dependency files) passes the server and security tests |
 | `test/log.test.js` | Action log: IP, player, event and result per line, no secrets, rotation at the size limit with at most 10 files |
 | `test/security.test.js` | Headers, foreign origin and host names, PIN lockout, first PIN only locally, `INITIAL_PIN`, changing the PIN, hostile payloads, flood limit, oversized messages, file rights |
 | `test/gamemodes.test.js` | Bundled game modes, `GAMEMODES_DIR`, invalid and missing mode files |
 | `test/mdns.test.js` | Local name, name conflicts (`name-2`), name from the console, service announcement `_vibelife._tcp` |
-| `test/e2e/browser.test.js` | Full game in Chromium, device switch, two commanders, shared phone (table), counters, markers, change badges and undo, dice, direct attack (phone, table view, dashboard, console), turn timer, join form, leaving the lobby, install hint, About and Console links, console PIN and firewall hint, reload after an update; fails on script errors or CSP violations |
+| `test/e2e/browser.test.js` | Full game in Chromium, device switch, two commanders, shared phone (table), counters, markers, change badges and undo, dice, direct attack (phone, table view, dashboard, console), recap, turn timer, join form, leaving the lobby, install hint, About and Console links, console PIN and firewall hint, reload after an update; fails on script errors or CSP violations |
 
 Every test starts its own server (`test/helpers.js`) on a free port with a temporary state folder.
 `CHROMIUM_PATH` points the browser tests at another Chromium binary.

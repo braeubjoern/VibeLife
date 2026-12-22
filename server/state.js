@@ -30,6 +30,8 @@ function freshState() {
     roll: null,
     // Open direct attacks { id, from, to, dmg, cmd, slot, at } waiting for the defender's block (see game.attack).
     attacks: [],
+    // The course of the running game for the recap after it, null in the lobby (see recap.js).
+    history: null,
     turn: freshTurn(),
   };
 }

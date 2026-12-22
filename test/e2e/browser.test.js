@@ -1238,6 +1238,45 @@ test('each opponent loses life and conceding: phone and dashboard', { skip }, ()
   await anna.waitForSelector('#gDead', { state: 'hidden' });
 }));
 
+test('recap: the dashboard shows the course of the game under the winner', { skip }, () => run(async () => {
+  const gm = await admin(srv);
+  await call(gm, 'admin:resetAll');
+  await call(gm, 'admin:toLobby');
+  await call(gm, 'admin:settings', { directAttack: true });
+  const [a, b, c, d] = await joinPlayers(srv, 4);
+  await call(gm, 'admin:start');
+  const dash = await page('dash-recap');
+  await dash.goto(srv.url + '/dash');
+  await dash.waitForSelector('.tile');
+  const attack = async (from, to, dmg, cmd) => {
+    await call(from.socket, 'player:attack', { to: to.id, dmg, cmd, slot: 1 });
+    const st = await nextState(gm, (s) => s.attacks.length === 1);
+    await call(to.socket, 'player:block', { id: st.attacks[0].id, block: 0, blockCmd: 0 });
+  };
+  await attack(a, b, 12, 0);
+  await dash.waitForTimeout(3200); // a new point in the chart
+  await attack(a, c, 21, 21);
+  await call(d.socket, 'player:concede', { on: true });
+  await dash.waitForTimeout(3200);
+  assert.equal(await dash.isVisible('#winRecap'), false);
+  await attack(b, a, 40, 0);
+  await dash.waitForSelector('#winRecap .rec-plot');
+  assert.equal(await dash.locator('#winRecap .rec-line').count(), 4);
+  assert.equal(await dash.locator('#winRecap .rec-ranks li').count(), 4);
+  assert.match(await dash.textContent('#winRecap .rec-hit'), /−40/);
+  await dash.waitForTimeout(2500);
+  if (process.env.SHOTS) await dash.screenshot({ path: `${process.env.SHOTS}/recap-dash.png` });
+  for (const [width, height] of [[1920, 1080], [1024, 600], [600, 1000]]) {
+    await dash.setViewportSize({ width, height });
+    if (process.env.SHOTS) await dash.screenshot({ path: `${process.env.SHOTS}/recap-${width}.png` });
+    const fits = await dash.evaluate(() => [...document.querySelectorAll('.win-label, .win-chip, .rec-card, .rec-plot, .rec-mark, .rec-t, .rec-ranks li')]
+      .every((e) => { const r = e.getBoundingClientRect(); return r.top >= -1 && r.left >= -1 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1; }));
+    assert.ok(fits, `everything is on the screen at ${width}×${height}`);
+  }
+  await call(gm, 'admin:restart');
+  await dash.waitForSelector('#winner', { state: 'hidden' });
+}));
+
 test('each opponent loses life and conceding: inside a seat of a shared phone', { skip }, () => run(async () => {
   const gm = await admin(srv);
   const p = await phone('shared-drain');

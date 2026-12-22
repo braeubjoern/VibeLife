@@ -8,6 +8,7 @@ const { ENV_PIN, MAX_TEAMS, COLOR_IDS, AVATAR_IDS, mdnsName } = require('../conf
 const { formatById } = require('../gamemodes');
 const { store, freshTurn, newSession, findPlayer, cleanName, colorTaken, avatarTaken, clampInt } = require('../state');
 const game = require('../game');
+const recap = require('../recap');
 const { pinMissing, setPin, tryPin } = require('../pin');
 const { sockets, claims, createClaim, CLAIM_TTL_MS } = require('../clients');
 const { isLocalRequest, joinUrl } = require('../network');
@@ -71,6 +72,7 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
     if (!saved) return 'err.nothingToRestore';
     store.state = restore ? saved.state : newSession(saved.state);
     store.pendingRestore = null;
+    if (restore) recap.resume(saved.savedAt);
     logEvent(restore ? 'session restored' : 'new session started');
     sockets.clear();
     claims.clear();

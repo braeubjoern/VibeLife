@@ -323,6 +323,7 @@
 
   // ---------------------------------------------------------------- winner
   let shownWinner = null; // key of the winner currently on screen, so it animates only once
+  let shownRecap = null; // its HTML, so other updates do not draw the lines again
   function renderWinner(win) {
     const ov = $('winner');
     const key = win ? (win.team ? 't' + win.team : 'p' + win.players[0].id) : null;
@@ -334,6 +335,9 @@
     $('winName').innerHTML = win.team
       ? `<div class="win-team">${t('team', { n: win.team })}</div><div class="win-members">${win.players.map(chip).join('')}</div>`
       : chip(win.players[0]);
+    ov.classList.toggle('has-recap', !!state.recap);
+    const recap = VLRecap.html(state);
+    if (recap !== shownRecap) { $('winRecap').innerHTML = recap; shownRecap = recap; }
     if (shownWinner !== key) {
       ov.classList.remove('hidden', 'pop');
       void ov.offsetWidth;

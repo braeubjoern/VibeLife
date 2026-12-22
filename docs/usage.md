@@ -221,6 +221,15 @@ Each tile shows:
 A roll from a phone or the console shows big in the middle: the die spins, then the result and who
 rolled stay for 3 seconds.
 
+When the game is won, the winner shows at the top and the recap below, until the next game starts:
+
+- The life of every player over the whole game. The avatar stands where the player's line ends.
+- How long the game took.
+- The biggest hit: the most life lost at once, and who dealt it if VibeLife knows. That is the case for
+  direct attacks, commander damage and **💧 Each opponent**, not when a player just counts down their life.
+- The placing: the winner, then the others, the last one out first, with the time, by whom, and whether by
+  commander damage, poison or conceding. Players who went out together share a place.
+
 Animations: the draw of the starting player, the victory display, blood on damage, sparks on
 healing and the spinning die. They are kept light so the display stays smooth. With **Animations
 enabled** turned off in the console, there is no blood and no sparks, and rolls show their result
