@@ -919,8 +919,12 @@ test('direct attack: send, block, undo', { skip }, () => run(async () => {
   assert.ok(await ben.$eval(confirm, (b) => document.activeElement === b), 'confirm has the focus');
   assert.equal(await ben.textContent('#blkBox [data-blk-val="block"]'), '0');
   assert.equal(await ben.textContent('#blkBox [data-blk-val="blockCmd"]'), '0');
-  await ben.click('#blkBox [data-blk="block"][data-d="1"]');
-  await ben.click('#blkBox [data-blk="blockCmd"][data-d="1"]');
+  // Block everything fills both steppers, nothing is sent before Confirm.
+  await ben.click('#blkBox [data-blk-act="all"]');
+  assert.equal((await ben.textContent(confirm)).trim(), 'Confirm: no damage');
+  assert.ok(await ben.isDisabled('#blkBox [data-blk-act="all"]'));
+  for (let i = 0; i < 3; i++) await ben.click('#blkBox [data-blk="block"][data-d="-1"]');
+  for (let i = 0; i < 2; i++) await ben.click('#blkBox [data-blk="blockCmd"][data-d="-1"]');
   assert.equal((await ben.textContent(confirm)).trim(), 'Confirm: −5 life +2 commander damage');
   await ben.click(confirm);
   await ben.waitForSelector('#blkBox.hidden', { state: 'attached' });
@@ -958,7 +962,7 @@ test('direct attack: send, block, undo', { skip }, () => run(async () => {
   await ben.click(askCancel);
   await ben.waitForFunction(() => /Waiting for Anna to agree/.test(document.querySelector('#blkBox').textContent));
   assert.ok(await ben.$eval(askCancel, (b) => b.disabled), 'asked once');
-  await anna.waitForFunction(() => /Ben asks to cancel/.test(document.querySelector('#atkOut').textContent));
+  await anna.waitForFunction(() => /Asks to cancel/.test(document.querySelector('#atkOut').textContent));
   assert.equal((await anna.textContent('#atkOut [data-atk-act="withdraw"]')).trim(), 'Cancel attack');
   await anna.click('#atkOut [data-atk-act="keep"]');
   await ben.waitForFunction(() => !/Waiting for Anna/.test(document.querySelector('#blkBox').textContent));
@@ -1136,7 +1140,13 @@ test('direct attack: dashboard badge and console', { skip }, () => run(async () 
   for (let i = 0; i < 3; i++) await anna.click('#atkSheet [data-atk="cmd"][data-d="1"]');
   await anna.click('#atkSheet [data-atk-act="send"]');
   await gm.waitForSelector('.adm-atk-row');
-  assert.match(await gm.textContent('.adm-atk-row .atk-line'), /Anna → Ben: 7 \(3 commander\)/);
+  assert.match(await gm.textContent('#admAttacksTitle'), /^Open attacks \(1\)$/);
+  assert.match((await gm.textContent('.adm-atk-row')).replace(/\s+/g, ' '), /Anna.*⚔ →.*Ben.*7 Damage, 3 of it commander damage.*Ben: 40 → 33 life.*Commander damage from Anna: 0 → 3/);
+  // Ben asks to cancel: the console says so, even while the game master types into a field.
+  await gm.focus('#adminPlayers [data-name]');
+  await ben.click('#blkBox [data-blk-act="cancel"]');
+  await gm.waitForSelector('.adm-atk-ask:text("Ben asks to cancel")');
+  await gm.evaluate(() => document.activeElement.blur());
   await dash.waitForFunction(() => [...document.querySelectorAll('.tile-chg')].some((b) => /⚔ Anna 7/.test(b.textContent.replace(/\s+/g, ' '))));
   assert.equal(await tileBadge('Anna'), null, 'the attacker has no badge');
   const geo = await dash.evaluate(() => {
@@ -1153,6 +1163,15 @@ test('direct attack: dashboard badge and console', { skip }, () => run(async () 
   const bc = await gm.locator('.adm-atk-row [data-atk-gm="confirm"]').boundingBox();
   const bw = await gm.locator('.adm-atk-row [data-atk-gm="withdraw"]').boundingBox();
   assert.ok(Math.abs(bc.width - bw.width) < 1 && Math.abs(bc.height - bw.height) < 1, 'same size');
+  assert.ok(bc.height < 50, 'the labels stay on one line');
+  // On a narrow screen, in German: no label sticks out of its button.
+  await gm.setViewportSize({ width: 360, height: 740 });
+  await call(on, 'admin:settings', { language: 'de' });
+  await gm.waitForSelector('.adm-atk-btns .btn:text("Schaden anwenden")');
+  const fits = await gm.$$eval('.adm-atk-btns .btn', (bs) => bs.map((b) => b.scrollWidth <= b.clientWidth && b.getBoundingClientRect().right <= innerWidth));
+  assert.deepEqual(fits, [true, true]);
+  await call(on, 'admin:settings', { language: 'en' });
+  await gm.setViewportSize({ width: 1300, height: 900 });
   // The GM confirms without a block: 7 life (commander damage takes life too), shown as the usual change badge.
   await gm.click('.adm-atk-row [data-atk-gm="confirm"]');
   await gm.waitForSelector('.adm-atk-row', { state: 'detached' });

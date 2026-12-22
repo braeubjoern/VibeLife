@@ -364,6 +364,7 @@
     buzz();
     if (d.blk) { form[d.blk] += Number(d.d); form.err = ''; return render(s); }
     if (d.blkAct === 'undo') return undoAction(s);
+    if (d.blkAct === 'all') { form.block = form.blockCmd = VL.ATTACK_MAX; form.err = ''; return render(s); } // capped by VL.blockForm
     if (d.blkAct === 'cancel') {
       b.disabled = true;
       s.socket.emit('player:attackCancel', { id: form.id }, (r) => {

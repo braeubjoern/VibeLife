@@ -154,10 +154,12 @@
   .blk-box { @apply z-50; }
   .blk-text { @apply text-[1.1rem]; }
   .blk-confirm { @apply w-full py-4 text-[1.1rem]; }
+  .blk-all { @apply min-h-11 w-full py-2.5; }
   .blk-undo, .blk-cancel { @apply mt-2 min-h-11 w-full; }
   .blk-asked { @apply m-0 text-center text-[0.95rem] text-gold-200; }
   .atk-asked { @apply flex-wrap; }
-  .atk-asked .atk-line { @apply basis-full text-gold-200; }
+  .atk-asked .atk-line { @apply basis-full; }
+  .atk-ask { @apply -mt-2 basis-full text-gold-200; }
   .atk-out-acts { @apply grid flex-1 grid-cols-2 gap-2; }
   .mk-wrap { @apply my-2; }
   .lbtn {

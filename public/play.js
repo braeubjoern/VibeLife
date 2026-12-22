@@ -628,6 +628,7 @@
     buzz();
     if (d.blk) { blkForm[d.blk] += Number(d.d); blkForm.err = ''; return syncAttack(me()); }
     if (d.blkAct === 'undo') return doUndo();
+    if (d.blkAct === 'all') { blkForm.block = blkForm.blockCmd = VL.ATTACK_MAX; blkForm.err = ''; syncAttack(me()); $('blkCard').querySelector('.blk-confirm').focus(); return; } // syncAttack caps both
     if (d.blkAct === 'cancel') {
       b.disabled = true;
       socket.emit('player:attackCancel', { id: blkForm.id }, (r) => {

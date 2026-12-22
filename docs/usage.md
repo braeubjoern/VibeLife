@@ -33,6 +33,11 @@ The sections below follow the console from top to bottom.
 
 ### Game
 
+**Open attacks** is a card of its own above this section. It shows only with **Direct attack** on, while
+attacks wait for an answer. Each one names both players, the damage, what it would do without a block
+("Ben: 40 → 33 life") and whether the defender asks to cancel. **Apply damage** applies it in full, for a
+player whose phone is away. **Withdraw** drops the attack.
+
 In the lobby there is one button, **Start game**. It sets everyone's life to the starting life and
 draws the starting player at random (if that is turned on in the game settings).
 
@@ -44,8 +49,6 @@ During a game:
 - **Back to lobby** resets all points. The players stay joined.
 - **Roll** with **D6**, **D20** and **Coin** rolls a die or flips a coin for the game master. The
   dashboard shows the result.
-- **Open attacks** (only with **Direct attack** on, while attacks wait for an answer): each one has
-  **Confirm without block** (the damage applies in full, for a phone that is away) and **Withdraw**.
 
 ### Players
 
@@ -194,7 +197,7 @@ Only with **Direct attack** on in the [game settings](#game-settings).
    and how much of it is commander damage. With two commanders they also pick which one dealt it.
 2. The defender gets a dialog and sets **Blocked damage** and **Blocked commander damage**. The button
    shows the result, such as "Confirm: −4 life +2 commander damage", or "Confirm: no damage" when
-   everything is blocked.
+   everything is blocked. **Block everything** fills in both values.
 3. After the tap on **Confirm** the rest is taken off. Commander damage also takes life while
    **Commander damage also reduces life** is on. Damage that gets through to the monarch or the player
    with the initiative gives that marker to the attacker.

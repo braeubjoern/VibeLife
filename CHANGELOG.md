@@ -2,6 +2,11 @@
 
 Release notes are taken from the section of the version being released.
 
+## Unreleased
+
+- Console: open attacks have their own card with both players, the damage, the life before and after, and a note when the defender asks to cancel.
+- Phone and table view: **Block everything** in the attack dialog fills in the full block.
+
 ## 0.4.5
 
 - Avatars: 100 new ones, animals in one of 40 fantasy classes such as the Necromancer Cow or the Warrior Mosquito, holding their gear (shield, bow, lute, broom …), also as suggested names. 16 new animals.

@@ -150,6 +150,12 @@
         </div>
         <p class="hint" data-i18n="restore.hint"></p>
       </div>
+      <!-- Only while direct attacks are open (console.js, renderAttacks) -->
+      <section id="admAttacks" class="adm-card adm-game hidden">
+        <h3 id="admAttacksTitle" aria-live="polite"></h3>
+        <p class="hint adm-atk-hint" data-i18n="adm.attacksHint"></p>
+        <div id="admAttackList" class="adm-atks"></div>
+      </section>
       <section class="adm-card adm-game">
         <h3 data-i18n="adm.game">Game</h3>
         <div class="admin-actions" id="adminActions"></div>

@@ -495,6 +495,21 @@ const VL = {
     const life = attack.dmg - attack.cmd - f.block + (state.settings.cmdAffectsLife ? cmd : 0);
     return { life, cmd };
   },
+  // What an attack does to the defender without a block, for the console: ["Ben: 40 → 33 life",
+  // "Commander damage from Anna: 0 → 3"] (plain text). With shared life the total is the team's.
+  attackResult(state, attack) {
+    const from = state.players.find((x) => x.id === attack.from);
+    const d = state.players.find((x) => x.id === attack.to);
+    if (!from || !d) return [];
+    const loss = VL.blockLoss(state, attack, {});
+    const out = [];
+    if (loss.life > 0) out.push(I18N.t('atk.resLife', { name: d.name, from: d.life, to: d.life - loss.life }));
+    if (loss.cmd > 0) {
+      const had = VL.cmdValue(d, attack.from, attack.slot);
+      out.push(I18N.t('atk.resCmd', { name: from.name, from: had, to: had + loss.cmd }));
+    }
+    return out;
+  },
   // One line for an open attack, HTML-escaped: "⚔ Anna → Ben: 7 (3 commander)", "(3 from commander 2)" for
   // the second one; show = 'to' leaves out the attacker ("⚔ Ben: 7 …"), 'from' the defender.
   attackLine(state, attack, show = 'both') {
@@ -538,8 +553,7 @@ const VL = {
     const b = (act, id, label) => `<button type="button" class="atk-btn atk-withdraw" ${btn} data-atk-act="${act}" data-id="${VL.esc(id)}">${VL.esc(label)}</button>`;
     return VL.attacksBy(state, p.id).map((a) => {
       if (!a.cancel) return `<div class="atk-out-row"><span class="atk-line">${VL.attackLine(state, a, 'to')} – ${VL.esc(t('atk.waiting'))}</span>${b('withdraw', a.id, t('atk.withdraw'))}</div>`;
-      const d = state.players.find((x) => x.id === a.to);
-      return `<div class="atk-out-row atk-asked"><span class="atk-line">${VL.attackLine(state, a, 'to')} – ${VL.esc(t('atk.asksCancel', { name: d ? d.name : '?' }))}</span>
+      return `<div class="atk-out-row atk-asked"><span class="atk-line">${VL.attackLine(state, a, 'to')}</span><span class="atk-ask">${VL.esc(t('atk.wantsCancel'))}</span>
         <span class="atk-out-acts">${b('keep', a.id, t('atk.keep'))}${b('withdraw', a.id, t('atk.cancelAccept'))}</span></div>`;
     }).join('');
   },
@@ -567,6 +581,7 @@ const VL = {
       <p class="blk-text">${text}</p>
       ${normal > 0 ? VL.attackStepHtml(t('atk.block'), 'blk', 'block', f.block, 0, normal, btn) : ''}
       ${attack.cmd > 0 ? VL.attackStepHtml(t('atk.blockCmd'), 'blk', 'blockCmd', f.blockCmd, 0, attack.cmd, btn) : ''}
+      <button type="button" class="atk-btn blk-all" ${btn} data-blk-act="all"${f.block === normal && f.blockCmd === attack.cmd ? ' disabled' : ''}>${VL.esc(t('atk.blockAll'))}</button>
       <p class="error blk-err" role="alert">${VL.esc(f.err)}</p>
       <button type="button" class="atk-btn blk-confirm" ${btn} data-blk-act="confirm" data-id="${VL.esc(attack.id)}">${VL.esc(label)}</button>
       ${attack.cancel ? `<p class="blk-asked">${VL.esc(t('atk.cancelWait', { name: from ? from.name : '?' }))}</p>` : ''}

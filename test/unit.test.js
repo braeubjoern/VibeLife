@@ -336,6 +336,8 @@ test('direct attack: opponents, form limits, block maths, texts', () => {
   assert.match(VL.blockDialogHtml(s, at, { block: 0, blockCmd: 3 }), />Confirm: −4 life</, 'no commander part at 0');
   assert.doesNotMatch(VL.blockDialogHtml(s, { ...at, cmd: 0 }, {}), /data-blk="blockCmd"/);
   assert.doesNotMatch(VL.blockDialogHtml(s, { ...at, cmd: 7 }, {}), /data-blk="block"/);
+  assert.deepEqual(VL.attackResult(st([{ ...a, life: 40 }, { ...b, life: 20, cmd: { a: [2, 0] } }]), at), ['<b>Ben</b>: 20 → 13 life', 'Commander damage from a: 2 → 5']);
+  assert.deepEqual(VL.attackResult(st([a, { ...b, cmd: {} }], { cmdAffectsLife: false }), { ...at, dmg: 3 }), ['Commander damage from a: 0 → 3'], 'no life line when no life is lost');
   assert.equal(VL.attackLine(s, at), '⚔ a → &lt;b&gt;Ben&lt;/b&gt;: 7 (3 commander)');
   assert.equal(VL.attackLine(s, { ...at, cmd: 0 }, 'to'), '⚔ &lt;b&gt;Ben&lt;/b&gt;: 7');
   assert.equal(VL.attackLine(s, { ...at, slot: 2 }, 'from'), '⚔ a: 7 (3 from commander 2)');

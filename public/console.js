@@ -120,6 +120,47 @@ window.VLConsole = {
       });
     }
 
+    // Open direct attacks: the game master can answer for an absent phone or take an attack back.
+    let attacksHtml = '';
+    function renderAttacks() {
+      const open = page.state.restore || page.state.phase !== 'running' ? [] : page.state.attacks || [];
+      $('admAttacks').classList.toggle('hidden', !open.length);
+      const title = open.length ? t('adm.attacks', { n: open.length }) : '';
+      if ($('admAttacksTitle').textContent !== title) $('admAttacksTitle').textContent = title;
+      const who = (id) => {
+        const p = page.state.players.find((x) => x.id === id);
+        return p ? `<span class="adm-atk-p" style="--c:${VL.colorHex(page.state, p.color)}">${avatar(p, 'ap-av')}<b>${VL.esc(p.name)}</b></span>` : '';
+      };
+      const html = open.map((a) => {
+        const d = page.state.players.find((x) => x.id === a.to);
+        const btn = (act, label) => `<button type="button" class="btn" data-atk-gm="${act}" data-id="${VL.esc(a.id)}">${VL.esc(label)}</button>`;
+        return `<div class="adm-atk-row">
+          <div class="adm-atk-who">${who(a.from)}<span class="adm-atk-to" role="img" aria-label="${VL.esc(t('atk.attacks'))}">⚔ →</span>${who(a.to)}</div>
+          <p class="adm-atk-dmg"><b>${a.dmg}</b> ${VL.esc(t('atk.dmg'))}${a.cmd ? `, ${VL.esc(t(a.slot === 2 ? 'atk.ofCmd2' : 'atk.ofCmd', { n: a.cmd }))}` : ''}</p>
+          <p class="adm-atk-res">${VL.attackResult(page.state, a).map(VL.esc).join('<br>')}</p>
+          ${a.cancel ? `<p class="adm-atk-ask">${VL.esc(t('atk.asksCancel', { name: d ? d.name : '?' }))}</p>` : ''}
+          <div class="adm-atk-btns">${btn('confirm', t('atk.apply'))}${btn('withdraw', t('atk.withdraw'))}</div>
+        </div>`;
+      }).join('');
+      // Unchanged rows stay as they are: buttons switched off by a click stay off until the answer.
+      if (html === attacksHtml) return;
+      attacksHtml = html;
+      VL.replaceKeepFocus($('admAttackList'), html);
+    }
+    $('admAttackList').onclick = (e) => {
+      const b = e.target.closest('[data-atk-gm]');
+      if (!b || b.disabled) return;
+      // One answer per attack: a double click must not send twice.
+      const btns = b.closest('.adm-atk-row').querySelectorAll('[data-atk-gm]');
+      btns.forEach((x) => { x.disabled = true; });
+      socket.emit(b.dataset.atkGm === 'confirm' ? 'admin:attackConfirm' : 'admin:attackWithdraw', { id: b.dataset.id }, (r) => {
+        if (r && r.ok) return;
+        // Already answered or withdrawn elsewhere: nothing to report.
+        if (!VL.attackGone(page.state, r, b.dataset.id)) { $('adminError').textContent = I18N.err(r); btns.forEach((x) => { x.disabled = false; }); }
+        if (r && r.error === 'err.noAdmin') { isAdmin = false; sessionStorage.removeItem('vl-pin'); renderAdmin(); }
+      });
+    };
+
     function renderAdmin() {
       $('pinView').classList.toggle('hidden', isAdmin);
       $('adminView').classList.toggle('hidden', !isAdmin);
@@ -128,6 +169,7 @@ window.VLConsole = {
       $('pinSetup').classList.toggle('hidden', !setup || !IS_LOCAL);
       $('pinSetupRemote').classList.toggle('hidden', !setup || IS_LOCAL);
       if (!isAdmin || !page.state || modal.classList.contains('hidden')) return;
+      renderAttacks(); // also while someone types: a player is waiting for the answer
       // Don't rebuild while someone types into a field.
       const active = document.activeElement;
       if (active && active.closest && active.closest('#adminView') && active.matches('input[type=text], input[type=number]')) {
@@ -152,12 +194,6 @@ window.VLConsole = {
       }
 
       const running = page.state.phase === 'running';
-      // Open direct attacks: the game master can answer for an absent phone or take an attack back.
-      const atkList = () => (page.state.attacks || []).length
-        ? `<div class="adm-atks">${page.state.attacks.map((a) => `<div class="adm-atk-row"><span class="atk-line">${VL.attackLine(page.state, a, 'both')}</span>
-            <span class="adm-atk-btns"><button type="button" class="btn" data-atk-gm="confirm" data-id="${VL.esc(a.id)}">${t('atk.confirmGm')}</button>
-            <button type="button" class="btn" data-atk-gm="withdraw" data-id="${VL.esc(a.id)}">${t('atk.withdraw')}</button></span></div>`).join('')}</div>`
-        : '';
       const actions = running
         ? [
             ['admin:rerollStart', t(page.state.startPlayerId ? 'act.reroll' : 'act.draw'), '', null],
@@ -169,24 +205,10 @@ window.VLConsole = {
           ];
       $('adminActions').innerHTML = actions
         .map(([ev, label, cls, conf], i) => `<button class="btn ${cls}" data-act="${i}" ${ev === 'admin:start' && !page.state.players.length ? 'disabled' : ''}>${label}</button>`)
-        .join('') + (running ? atkList() : '') + (running ? `<div class="adm-dice"><span class="hint">${t('dice.title')}</span> ${VL.diceHtml()}</div>` : '') + `<p class="hint adm-phase">${t(running ? 'adm.phaseRunning' : 'adm.phaseLobby')}</p>`;
+        .join('') + (running ? `<div class="adm-dice"><span class="hint">${t('dice.title')}</span> ${VL.diceHtml()}</div>` : '') + `<p class="hint adm-phase">${t(running ? 'adm.phaseRunning' : 'adm.phaseLobby')}</p>`;
       $('adminActions').querySelectorAll('[data-act]').forEach((b) => {
         const [ev, , , conf] = actions[Number(b.dataset.act)];
         b.onclick = () => send(ev, {}, conf);
-      });
-      $('adminActions').querySelectorAll('[data-atk-gm]').forEach((b) => {
-        b.onclick = () => {
-          // One answer per attack: both buttons stay off until the next state (a double click must not send twice).
-          const row = b.closest('.adm-atk-row');
-          row.querySelectorAll('[data-atk-gm]').forEach((x) => { x.disabled = true; });
-          socket.emit(b.dataset.atkGm === 'confirm' ? 'admin:attackConfirm' : 'admin:attackWithdraw', { id: b.dataset.id }, (r) => {
-            if (r && r.ok) return;
-            // Already answered or withdrawn elsewhere: nothing to report.
-            const gone = VL.attackGone(page.state, r, b.dataset.id);
-            if (!gone) { $('adminError').textContent = I18N.err(r); row.querySelectorAll('[data-atk-gm]').forEach((x) => { x.disabled = false; }); }
-            if (r && r.error === 'err.noAdmin') { isAdmin = false; sessionStorage.removeItem('vl-pin'); renderAdmin(); }
-          });
-        };
       });
       $('adminActions').querySelectorAll('[data-roll]').forEach((b) => { b.onclick = () => send('admin:roll', { kind: b.dataset.roll }); });
       $('logoutBtn').onclick = () => {
