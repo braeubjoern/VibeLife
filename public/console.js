@@ -7,6 +7,8 @@ window.VLConsole = {
     const { $, t, MODE, socket, avatar } = page;
     let isAdmin = false;
     const openCmd = new Set(); // admin rows with commander damage expanded
+    const openEdit = new Set(); // phones: admin rows with colour, avatar and team shown
+    let headPhase = null; // the phase the address block was opened or closed for
 
     // "View log": the end of the action log, newest lines at the bottom.
     function loadLog() {
@@ -32,6 +34,11 @@ window.VLConsole = {
         : page.state.phase === 'running'
         ? t('status.running', { n: page.state.players.length, name: starter ? starter.name : '–' }) + (win ? t('status.won', { name: VL.sideName(win) }) : '')
         : t('status.lobby', { n: page.state.players.length, max: page.state.maxPlayers, online });
+      // Nobody can join during a game: the addresses fold into one line when it starts and open again in
+      // the lobby. In between the game master opens and closes them as they like.
+      $('headStatus').textContent = `${$('gameStatus').textContent} · ${dash.textContent}`;
+      const phase = page.state.restore ? 'lobby' : page.state.phase;
+      if (phase !== headPhase) { headPhase = phase; $('consoleHead').open = phase !== 'running'; }
     }
 
 
@@ -203,9 +210,11 @@ window.VLConsole = {
         : [
             ['admin:start', t('act.start', { n: page.state.players.length }), 'primary', null],
           ];
-      $('adminActions').innerHTML = actions
-        .map(([ev, label, cls, conf], i) => `<button class="btn ${cls}" data-act="${i}" ${ev === 'admin:start' && !page.state.players.length ? 'disabled' : ''}>${label}</button>`)
-        .join('') + (running ? `<div class="adm-dice"><span class="hint">${t('dice.title')}</span> ${VL.diceHtml()}</div>` : '') + `<p class="hint adm-phase">${t(running ? 'adm.phaseRunning' : 'adm.phaseLobby')}</p>`;
+      const actBtn = (i) => { const [ev, label, cls] = actions[i]; return `<button class="btn ${cls}" data-act="${i}" ${ev === 'admin:start' && !page.state.players.length ? 'disabled' : ''}>${label}</button>`; };
+      // During a game the two buttons that reset the points stand apart from the harmless ones.
+      $('adminActions').innerHTML = actBtn(0) + (running
+        ? `<div class="adm-dice"><span class="hint">${t('dice.title')}</span> ${VL.diceHtml()}</div>
+          <div class="adm-reset"><span class="hint">${t('adm.resetsPoints')}</span> ${actBtn(1)}${actBtn(2)}</div>` : '');
       $('adminActions').querySelectorAll('[data-act]').forEach((b) => {
         const [ev, , , conf] = actions[Number(b.dataset.act)];
         b.onclick = () => send(ev, {}, conf);
@@ -298,7 +307,7 @@ window.VLConsole = {
             ${cmdStep(o, 1)}${o.partner ? `<span class="cmd-gap"></span>${cmdStep(o, 2)}` : ''}
           </div>`).join('') + counterEdit(p)
           + (VL.concedeState(p, page.state) ? `<div class="cmd-edit mk-edit"><button class="mini mk" data-concede="${p.id}">${VL.concedeLabel(p, page.state)}</button></div>` : '');
-        return `<div class="ap" style="--c:${hex}">
+        return `<div class="ap${openEdit.has(p.id) ? ' editing' : ''}" style="--c:${hex}">
           <div class="ap-main">
             <div class="ap-fields">
             <div class="ap-who">
@@ -323,6 +332,7 @@ window.VLConsole = {
               <button class="mini" data-life="${p.id}|5">+5</button>
             </div>
             <button class="mini wide" data-toggle="${p.id}">${t('adm.commander')} ${openCmd.has(p.id) ? '▲' : '▼'}</button>
+            <button class="mini ap-edit" data-edit="${p.id}" aria-expanded="${openEdit.has(p.id)}">${t('adm.edit')} ${openEdit.has(p.id) ? '▲' : '▼'}</button>
             <button class="mini reconnect ${p.connected ? '' : 'off'}" data-claim="${p.id}" title="${t('adm.reconnectTitle')}">${t('adm.reconnect')}</button>
             </div>
             </div>
@@ -374,6 +384,9 @@ window.VLConsole = {
       });
       root.querySelectorAll('[data-toggle]').forEach((el) => {
         el.onclick = () => { const id = el.dataset.toggle; openCmd.has(id) ? openCmd.delete(id) : openCmd.add(id); renderAdmin(); };
+      });
+      root.querySelectorAll('[data-edit]').forEach((el) => {
+        el.onclick = () => { const id = el.dataset.edit; openEdit.has(id) ? openEdit.delete(id) : openEdit.add(id); renderAdmin(); };
       });
       root.querySelectorAll('[data-claim]').forEach((el) => { el.onclick = () => showClaim(el.dataset.claim); });
       root.querySelectorAll('[data-kick]').forEach((el) => {

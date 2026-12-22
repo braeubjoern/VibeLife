@@ -81,32 +81,36 @@
 <div id="adminModal" class="modal hidden">
   <div class="modal-box">
     <button class="close" data-close>✕</button>
-    <!-- Only in console mode (/admin): how to bring up the dashboard, live status -->
-    <div id="consoleInfo" class="console-info">
-      <div class="ci-card">
-        <h3 data-i18n="ci.dash">Dashboard</h3>
-        <p data-i18n="ci.dashText">Open this address on the big screen (e.g. a TV):</p>
-        <p class="dash-url" id="dashUrl"></p>
-        <p id="dashStatus" class="dash-status"></p>
-      </div>
-      <div class="ci-card ci-join">
-        <div id="consoleQr" class="qr small-qr"></div>
-        <div>
-          <h3 data-i18n="ci.players">Players</h3>
-          <p data-i18n="ci.playersText">Scan the QR code on the dashboard – or here:</p>
-          <p class="url" id="consoleJoinUrl"></p>
-          <p class="url local-url hidden" id="consoleLocalUrl"><span data-i18n="qr.or">or</span> <span></span></p>
+    <!-- Addresses and QR code: open in the lobby, one line during a game (console.js) -->
+    <details id="consoleHead" class="ci-wrap" open>
+      <summary><span class="ci-sum" data-i18n="ci.head">Connect devices</span> <span id="headStatus" class="ci-sum-status"></span></summary>
+      <!-- Only in console mode (/admin): how to bring up the dashboard, live status -->
+      <div id="consoleInfo" class="console-info">
+        <div class="ci-card">
+          <h3 data-i18n="ci.dash">Dashboard</h3>
+          <p data-i18n="ci.dashText">Open this address on the big screen (e.g. a TV):</p>
+          <p class="dash-url" id="dashUrl"></p>
+          <p id="dashStatus" class="dash-status"></p>
+        </div>
+        <div class="ci-card ci-join">
+          <div id="consoleQr" class="qr small-qr"></div>
+          <div>
+            <h3 data-i18n="ci.players">Players</h3>
+            <p data-i18n="ci.playersText">Scan the QR code on the dashboard – or here:</p>
+            <p class="url" id="consoleJoinUrl"></p>
+            <p class="url local-url hidden" id="consoleLocalUrl"><span data-i18n="qr.or">or</span> <span></span></p>
+          </div>
+        </div>
+        <div class="ci-card">
+          <h3 data-i18n="ci.status">Game status</h3>
+          <p id="gameStatus"></p>
         </div>
       </div>
-      <div class="ci-card">
-        <h3 data-i18n="ci.status">Game status</h3>
-        <p id="gameStatus"></p>
-      </div>
-    </div>
-    <!-- Only in console mode: help when phones cannot reach the server -->
-    <details class="ci-help">
-      <summary data-i18n="ci.fwTitle">Phones can't connect?</summary>
-      <p id="fwHint" data-i18n-html="ci.fwText" data-i18n-params='{"port":"3000"}'></p>
+      <!-- Only in console mode: help when phones cannot reach the server -->
+      <details class="ci-help">
+        <summary data-i18n="ci.fwTitle">Phones can't connect?</summary>
+        <p id="fwHint" data-i18n-html="ci.fwText" data-i18n-params='{"port":"3000"}'></p>
+      </details>
     </details>
     <div id="pinView">
       <div id="pinLogin">
@@ -207,13 +211,6 @@
           <p id="sharedHint" class="hint hidden"></p>
         </div>
       </section>
-      <section class="adm-danger">
-        <div>
-          <h3 data-i18n="reset.title">Reset everything</h3>
-          <p data-i18n="reset.text"></p>
-        </div>
-        <button class="btn danger" id="resetAllBtn" data-i18n="reset.btn">Reset everything</button>
-      </section>
       <section class="adm-card adm-wide">
         <h3 data-i18n="adm.systemSettings">System settings</h3>
         <div class="adm-fields">
@@ -235,6 +232,13 @@
           <p id="pinChangeMsg" class="hint"></p>
         </form>
         <p id="pinEnvHint" class="hint hidden" data-i18n-html="pinChange.env"></p>
+      </section>
+      <section class="adm-danger">
+        <div>
+          <h3 data-i18n="reset.title">Reset everything</h3>
+          <p data-i18n="reset.text"></p>
+        </div>
+        <button class="btn danger" id="resetAllBtn" data-i18n="reset.btn">Reset everything</button>
       </section>
       <!-- Action log: loaded when opened (admin only) -->
       <details id="logView" class="log-view">

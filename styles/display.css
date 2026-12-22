@@ -367,7 +367,7 @@
   .adm-dice { @apply flex w-full flex-wrap items-center gap-2; }
   .adm-dice .dice-row { @apply flex gap-2; }
   .adm-dice .dice-btn { @apply rounded-full border border-gold-700 px-3 py-1.5 font-heading text-[0.9rem] text-gold-100; background: rgb(5 6 10 / 0.55); }
-  .adm-phase { @apply mt-1 mb-0 w-full italic; }
+  .adm-reset { @apply mt-1.5 flex w-full flex-wrap items-center gap-2.5 border-t border-gold-800/60 pt-3.5; }
   .adm-fields { @apply flex flex-col gap-3; }
   /* Label and control side by side; with too little room the control drops below the label. */
   .adm-field { @apply flex flex-wrap items-center gap-x-3 gap-y-1.5; }
@@ -438,6 +438,12 @@
 
   /* console info cards (only /admin) */
   .ci-card p { @apply my-1; }
+  body.mode-admin .ci-wrap { @apply mb-3 block; }
+  .ci-wrap > summary { @apply cursor-pointer pr-10 pb-2.5 text-mist-300; }
+  .ci-sum { @apply font-heading font-bold tracking-wide text-gold-300; }
+  .ci-sum-status { @apply ml-2 text-[0.95rem]; }
+  .ci-wrap[open] .ci-sum-status { display: none; }
+  .ap-edit { display: none; }
   .ci-join { @apply flex items-center gap-4; }
   .small-qr { @apply size-[110px] shrink-0 rounded-md p-1.5; background: var(--color-mist-50); box-shadow: 0 0 0 1px var(--color-gold-500), 0 0 18px rgb(224 189 98 / 0.2); }
   .dash-url { @apply font-mono text-[1.1rem] font-bold break-words text-gold-300; }
@@ -534,7 +540,7 @@
   .tile-av.off { box-shadow: 0 0 0 0.18rem var(--color-abyss-950), 0 0 0 0.4rem var(--color-blood-400), 0 0 1.2rem rgb(224 87 74 / 0.55); }
 
   /* ================================================================ modes: /dash (display only), /admin (console), / (both) */
-  .console-title, #fsBtn, .console-info, .ci-help { display: none; }
+  .console-title, #fsBtn, .ci-wrap, .console-info, .ci-help { display: none; }
   body.mode-dash #adminBtn, body.mode-dash #adminModal { display: none !important; }
   body.mode-dash #fsBtn { display: inline-flex; transition: opacity 0.4s; }
   body.mode-dash.idle, body.mode-dash.idle * { cursor: none !important; }
@@ -566,6 +572,18 @@
   .modal-box h2 { @apply text-[1.4rem]; }
   .adm-head { @apply pr-0; }
   .ci-join { @apply flex-col items-start; }
+  /* a player at a glance: name and life; colour, avatar and team open with Edit */
+  .ap-edit { display: inline-flex; }
+  .ap:not(.editing) .ap-who select { display: none; }
+  .ap-who select { @apply grow; }
+  .ap-life { @apply w-full; }
+  .ap-life .mini { @apply min-h-11 flex-1; }
+  .ap-fields { display: contents; } /* the row with life and buttons uses the full width below the ✕ */
+  .ap-kick { grid-column: 2; grid-row: 1; }
+  .ap-play { grid-column: 1 / -1; }
+  .ap-play > .mini { @apply min-h-11 flex-[1_1_40%] px-1.5; }
+  .ap-play > .wide { flex-basis: 100%; }
+  .adm-reset > button { @apply w-full; }
   .adm-card, .ci-card, .turn-panel { @apply px-3; }
   .adm-atk-row { grid-template-columns: minmax(0, 1fr); }
   .adm-atk-row > .adm-atk-btns { @apply mt-2 grid-cols-1; grid-column: 1; grid-row: auto; }

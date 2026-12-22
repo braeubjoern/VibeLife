@@ -29,6 +29,9 @@ At the top are three cards:
 
 **Phones can't connect?** below the cards opens help for the network and the firewall.
 
+During a game the cards fold into one line, **Connect devices**, with the game status and whether a
+dashboard is connected. Click it to open them. Back in the lobby they open by themselves.
+
 The sections below follow the console from top to bottom.
 
 ### Game
@@ -54,7 +57,8 @@ During a game:
 
 One card per player, in the order they joined:
 
-- Name, colour, avatar and team (1 to 4, or no team).
+- Name, colour, avatar and team (1 to 4, or no team). On a narrow screen colour, avatar and team are
+  behind **Edit**.
 - Life: −5, −1, +1, +5, or type the number.
 - **Commander & counters ▼** opens more for this player:
   - **👑 Monarch** and **🏰 Initiative** give the marker to this player. It moves away from whoever

@@ -623,6 +623,35 @@ test('console: wrong PIN is refused, firewall hint opens on click only', { skip 
   assert.match(await dash.getAttribute('#joinUrl a', 'href'), /\/play$/);
 }));
 
+test('console: addresses fold during a game, short player cards on a phone', { skip }, () => run(async () => {
+  const gm = await console_();
+  const open = () => gm.$eval('#consoleHead', (d) => d.open);
+  assert.equal(await open(), true, 'open in the lobby');
+  const [anna] = await joinPlayers(srv, 2);
+  await start(gm);
+  await gm.waitForSelector('[data-act="2"]');
+  await gm.waitForFunction(() => !document.querySelector('#consoleHead').open);
+  assert.match(await gm.textContent('#headStatus'), /2 players.*dashboard/i);
+  // Opened by hand it stays open when the state changes.
+  await gm.click('#consoleHead > summary');
+  await call(anna.socket, 'player:life', { delta: -1 });
+  await gm.waitForFunction(() => document.querySelector('[data-setlife]').value === '39');
+  assert.equal(await open(), true);
+  // Wide: everything in the card. Narrow: colour, avatar and team only after Edit.
+  assert.equal(await gm.isVisible('[data-team]'), true);
+  assert.equal(await gm.isVisible('[data-edit]'), false);
+  await gm.setViewportSize({ width: 360, height: 740 });
+  assert.equal(await gm.isVisible('[data-team]'), false);
+  await gm.click('[data-edit] >> nth=0');
+  assert.equal(await gm.locator('[data-team]:visible').count(), 1, 'only this player');
+  assert.equal(await gm.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'nothing sticks out');
+  // Back in the lobby the addresses open again.
+  await gm.click('#consoleHead > summary');
+  await gm.click('[data-act="2"]');
+  await gm.click('.vl-dialog [data-answer="yes"]');
+  await gm.waitForFunction(() => document.querySelector('#consoleHead').open);
+}));
+
 test('about page: components and licenses, reachable from phone and console', { skip }, () => run(async () => {
   const p = await phone('phone');
   await p.goto(srv.url + '/play');
