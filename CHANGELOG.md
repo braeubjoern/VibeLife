@@ -2,7 +2,7 @@
 
 Release notes are taken from the section of the version being released.
 
-## Unreleased
+## 0.4.5
 
 - Avatars: 100 new ones, animals in one of 40 fantasy classes such as the Necromancer Cow or the Warrior Mosquito, holding their gear (shield, bow, lute, broom …), also as suggested names. 16 new animals.
 - Every avatar gets a battered picture with bandage, blood, black eye and dizzy stars, shown while a player is below 30 % of the starting life.
