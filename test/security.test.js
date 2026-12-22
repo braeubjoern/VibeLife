@@ -180,6 +180,7 @@ test('PIN guessing is locked out after 5 attempts', async () => {
   }
 });
 
+// The PINs that must not show up in admin.json contain letters that a hex hash cannot contain by chance.
 test('first PIN: only from this computer, stored hashed with private file rights', async () => {
   const own = await startServer({ env: { ADMIN_PIN: '' } });
   try {
@@ -193,30 +194,30 @@ test('first PIN: only from this computer, stored hashed with private file rights
     rebound.close();
     const remote = await own.connect({ extraHeaders: { host: 'vibelife.local' } });
     assert.equal(remote.last.pinSetup, true);
-    assert.equal((await call(remote, 'admin:setupPin', { pin: '9999' })).error, 'err.pinLocal', 'not localhost in Host');
+    assert.equal((await call(remote, 'admin:setupPin', { pin: 'pin-9999' })).error, 'err.pinLocal', 'not localhost in Host');
     const proxied = await own.connect({ extraHeaders: { 'x-forwarded-for': '192.0.2.1' } });
-    assert.equal((await call(proxied, 'admin:setupPin', { pin: '9999' })).error, 'err.pinLocal', 'through a reverse proxy');
+    assert.equal((await call(proxied, 'admin:setupPin', { pin: 'pin-9999' })).error, 'err.pinLocal', 'through a reverse proxy');
     const local = await own.connect();
     assert.equal((await call(local, 'admin:setupPin', { pin: '12' })).error, 'err.pinShort');
-    assert.deepEqual(await call(local, 'admin:setupPin', { pin: '9999' }), { ok: true });
+    assert.deepEqual(await call(local, 'admin:setupPin', { pin: 'pin-9999' }), { ok: true });
     assert.equal((await call(local, 'admin:setupPin', { pin: '8888' })).error, 'err.pinExists');
     const file = path.join(own.dir, 'admin.json');
     const rec = JSON.parse(fs.readFileSync(file, 'utf8'));
-    assert.ok(rec.hash && !JSON.stringify(rec).includes('9999'), 'PIN not stored in plain text');
+    assert.ok(rec.hash && !JSON.stringify(rec).includes('pin-9999'), 'PIN not stored in plain text');
     if (process.platform !== 'win32') assert.equal(fs.statSync(file).mode & 0o777, 0o600);
-    assert.deepEqual(await call(await own.connect(), 'admin:auth', { pin: '9999' }), { ok: true });
+    assert.deepEqual(await call(await own.connect(), 'admin:auth', { pin: 'pin-9999' }), { ok: true });
   } finally {
     await own.stop();
   }
 });
 
 test('INITIAL_PIN: first PIN handed over by the starting program, only while none is stored', async () => {
-  const own = await startServer({ env: { ADMIN_PIN: '', INITIAL_PIN: '4321' } });
+  const own = await startServer({ env: { ADMIN_PIN: '', INITIAL_PIN: 'pin-4321' } });
   try {
     const s = await own.connect();
     assert.equal(s.last.pinSetup, false);
-    assert.deepEqual(await call(s, 'admin:auth', { pin: '4321' }), { ok: true });
-    assert.ok(!fs.readFileSync(path.join(own.dir, 'admin.json'), 'utf8').includes('4321'), 'stored hashed');
+    assert.deepEqual(await call(s, 'admin:auth', { pin: 'pin-4321' }), { ok: true });
+    assert.ok(!fs.readFileSync(path.join(own.dir, 'admin.json'), 'utf8').includes('pin-4321'), 'stored hashed');
   } finally {
     await own.stop();
   }
