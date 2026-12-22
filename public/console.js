@@ -1,4 +1,4 @@
-// Game master console (/admin, and the admin dialog on /): PIN login, players, settings, the table
+// Game master console (/admin): PIN login, players, settings, the table
 // editor, turns and the code that moves a player to a new device. Actions are 'admin:*' messages,
 // answered only after the PIN login. display.js calls init() once with the page (its socket, mode
 // and the current state) and render() after every state update.
@@ -7,6 +7,8 @@ window.VLConsole = {
     const { $, t, MODE, socket, avatar } = page;
     let isAdmin = false;
     const openCmd = new Set(); // admin rows with commander damage expanded
+    const openEdit = new Set(); // phones: admin rows with colour, avatar and team shown
+    let headPhase = null; // the phase the address block was opened or closed for
 
     // "View log": the end of the action log, newest lines at the bottom.
     function loadLog() {
@@ -32,12 +34,17 @@ window.VLConsole = {
         : page.state.phase === 'running'
         ? t('status.running', { n: page.state.players.length, name: starter ? starter.name : '–' }) + (win ? t('status.won', { name: VL.sideName(win) }) : '')
         : t('status.lobby', { n: page.state.players.length, max: page.state.maxPlayers, online });
+      // Nobody can join during a game: the addresses fold into one line when it starts and open again in
+      // the lobby. In between the game master opens and closes them as they like.
+      $('headStatus').textContent = `${$('gameStatus').textContent} · ${dash.textContent}`;
+      const phase = page.state.restore ? 'lobby' : page.state.phase;
+      if (phase !== headPhase) { headPhase = phase; $('consoleHead').open = phase !== 'running'; }
     }
 
 
     // ---------------------------------------------------------------- admin login on (re)connect
     socket.on('connect', () => {
-      const pin = MODE !== 'dash' && sessionStorage.getItem('vl-pin');
+      const pin = MODE === 'admin' && sessionStorage.getItem('vl-pin');
       if (pin) socket.emit('admin:auth', { pin }, (r) => { isAdmin = r.ok; renderAdmin(); });
     });
 
@@ -46,16 +53,6 @@ window.VLConsole = {
     // ---------------------------------------------------------------- admin
     const modal = $('adminModal');
     if (MODE === 'admin') modal.classList.remove('hidden');
-    const closeModal = () => { if (MODE !== 'admin') modal.classList.add('hidden'); };
-    $('adminBtn').onclick = () => {
-      modal.classList.remove('hidden');
-      renderAdmin();
-      if (!isAdmin) setTimeout(() => $('pinInput').focus(), 50);
-    };
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal || e.target.closest('[data-close]')) closeModal();
-    });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && claimModal.classList.contains('hidden')) closeModal(); });
 
     // First start: set the admin PIN (only accepted from the server machine itself).
     const IS_LOCAL = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(location.hostname);
@@ -120,6 +117,47 @@ window.VLConsole = {
       });
     }
 
+    // Open direct attacks: the game master can answer for an absent phone or take an attack back.
+    let attacksHtml = '';
+    function renderAttacks() {
+      const open = page.state.restore || page.state.phase !== 'running' ? [] : page.state.attacks || [];
+      $('admAttacks').classList.toggle('hidden', !open.length);
+      const title = open.length ? t('adm.attacks', { n: open.length }) : '';
+      if ($('admAttacksTitle').textContent !== title) $('admAttacksTitle').textContent = title;
+      const who = (id) => {
+        const p = page.state.players.find((x) => x.id === id);
+        return p ? `<span class="adm-atk-p" style="--c:${VL.colorHex(page.state, p.color)}">${avatar(p, 'ap-av')}<b>${VL.esc(p.name)}</b></span>` : '';
+      };
+      const html = open.map((a) => {
+        const d = page.state.players.find((x) => x.id === a.to);
+        const btn = (act, label) => `<button type="button" class="btn" data-atk-gm="${act}" data-id="${VL.esc(a.id)}">${VL.esc(label)}</button>`;
+        return `<div class="adm-atk-row">
+          <div class="adm-atk-who">${who(a.from)}<span class="adm-atk-to" role="img" aria-label="${VL.esc(t('atk.attacks'))}">⚔ →</span>${who(a.to)}</div>
+          <p class="adm-atk-dmg"><b>${a.dmg}</b> ${VL.esc(t('atk.dmg'))}${a.cmd ? `, ${VL.esc(t(a.slot === 2 ? 'atk.ofCmd2' : 'atk.ofCmd', { n: a.cmd }))}` : ''}</p>
+          <p class="adm-atk-res">${VL.attackResult(page.state, a).map(VL.esc).join('<br>')}</p>
+          ${a.cancel ? `<p class="adm-atk-ask">${VL.esc(t('atk.asksCancel', { name: d ? d.name : '?' }))}</p>` : ''}
+          <div class="adm-atk-btns">${btn('confirm', t('atk.apply'))}${btn('withdraw', t('atk.withdraw'))}</div>
+        </div>`;
+      }).join('');
+      // Unchanged rows stay as they are: buttons switched off by a click stay off until the answer.
+      if (html === attacksHtml) return;
+      attacksHtml = html;
+      VL.replaceKeepFocus($('admAttackList'), html);
+    }
+    $('admAttackList').onclick = (e) => {
+      const b = e.target.closest('[data-atk-gm]');
+      if (!b || b.disabled) return;
+      // One answer per attack: a double click must not send twice.
+      const btns = b.closest('.adm-atk-row').querySelectorAll('[data-atk-gm]');
+      btns.forEach((x) => { x.disabled = true; });
+      socket.emit(b.dataset.atkGm === 'confirm' ? 'admin:attackConfirm' : 'admin:attackWithdraw', { id: b.dataset.id }, (r) => {
+        if (r && r.ok) return;
+        // Already answered or withdrawn elsewhere: nothing to report.
+        if (!VL.attackGone(page.state, r, b.dataset.id)) { $('adminError').textContent = I18N.err(r); btns.forEach((x) => { x.disabled = false; }); }
+        if (r && r.error === 'err.noAdmin') { isAdmin = false; sessionStorage.removeItem('vl-pin'); renderAdmin(); }
+      });
+    };
+
     function renderAdmin() {
       $('pinView').classList.toggle('hidden', isAdmin);
       $('adminView').classList.toggle('hidden', !isAdmin);
@@ -128,6 +166,7 @@ window.VLConsole = {
       $('pinSetup').classList.toggle('hidden', !setup || !IS_LOCAL);
       $('pinSetupRemote').classList.toggle('hidden', !setup || IS_LOCAL);
       if (!isAdmin || !page.state || modal.classList.contains('hidden')) return;
+      renderAttacks(); // also while someone types: a player is waiting for the answer
       // Don't rebuild while someone types into a field.
       const active = document.activeElement;
       if (active && active.closest && active.closest('#adminView') && active.matches('input[type=text], input[type=number]')) {
@@ -161,9 +200,11 @@ window.VLConsole = {
         : [
             ['admin:start', t('act.start', { n: page.state.players.length }), 'primary', null],
           ];
-      $('adminActions').innerHTML = actions
-        .map(([ev, label, cls, conf], i) => `<button class="btn ${cls}" data-act="${i}" ${ev === 'admin:start' && !page.state.players.length ? 'disabled' : ''}>${label}</button>`)
-        .join('') + (running ? `<div class="adm-dice"><span class="hint">${t('dice.title')}</span> ${VL.diceHtml()}</div>` : '') + `<p class="hint adm-phase">${t(running ? 'adm.phaseRunning' : 'adm.phaseLobby')}</p>`;
+      const actBtn = (i) => { const [ev, label, cls] = actions[i]; return `<button class="btn ${cls}" data-act="${i}" ${ev === 'admin:start' && !page.state.players.length ? 'disabled' : ''}>${label}</button>`; };
+      // During a game the two buttons that reset the points stand apart from the harmless ones.
+      $('adminActions').innerHTML = actBtn(0) + (running
+        ? `<div class="adm-dice"><span class="hint">${t('dice.title')}</span> ${VL.diceHtml()}</div>
+          <div class="adm-reset"><span class="hint">${t('adm.resetsPoints')}</span> ${actBtn(1)}${actBtn(2)}</div>` : '');
       $('adminActions').querySelectorAll('[data-act]').forEach((b) => {
         const [ev, , , conf] = actions[Number(b.dataset.act)];
         b.onclick = () => send(ev, {}, conf);
@@ -195,6 +236,8 @@ window.VLConsole = {
       $('setAutoStart').onchange = (e) => send('admin:settings', { autoStart: e.target.checked });
       $('setCmdLife').checked = page.state.settings.cmdAffectsLife;
       $('setCmdLife').onchange = (e) => send('admin:settings', { cmdAffectsLife: e.target.checked });
+      $('setDirectAttack').checked = !!page.state.settings.directAttack;
+      $('setDirectAttack').onchange = (e) => send('admin:settings', { directAttack: e.target.checked });
       $('setAnim').checked = page.state.settings.animations !== false;
       $('setAnim').onchange = (e) => send('admin:settings', { animations: e.target.checked });
       const tt = page.state.settings.turnTimer;
@@ -214,6 +257,11 @@ window.VLConsole = {
       $('mdnsHint').textContent = page.state.localHost ? t('set.mdnsOn', { url: `http://${page.state.localHost}${port}` })
         : !page.state.localName ? t('set.mdnsHintOff')
         : page.state.localError ? t('set.mdnsError', { error: page.state.localError }) : t('set.mdnsWait');
+      // Own address for QR codes, e.g. https://game.example.net; empty = the default from the environment.
+      if (document.activeElement !== $('setOwnUrl')) $('setOwnUrl').value = page.state.settings.publicUrl || '';
+      $('setOwnUrl').placeholder = page.state.ownAddressDefault || 'https://game.example.net';
+      $('setOwnUrl').onchange = (e) => send('admin:settings', { publicUrl: e.target.value.trim() });
+      $('ownUrlHint').textContent = page.state.ownAddress ? t('set.ownUrlOn', { url: page.state.ownAddress }) : t('set.ownUrlOff');
       renderTable();
 
       if (!page.state.players.length) {
@@ -247,8 +295,9 @@ window.VLConsole = {
             <span class="dot" style="background:${VL.colorHex(page.state, o.color)}"></span>
             <span class="cmd-from">${t('adm.cmdFrom', { name: VL.esc(o.name) })}</span>
             ${cmdStep(o, 1)}${o.partner ? `<span class="cmd-gap"></span>${cmdStep(o, 2)}` : ''}
-          </div>`).join('') + counterEdit(p);
-        return `<div class="ap" style="--c:${hex}">
+          </div>`).join('') + counterEdit(p)
+          + (VL.concedeState(p, page.state) ? `<div class="cmd-edit mk-edit"><button class="mini mk" data-concede="${p.id}">${VL.concedeLabel(p, page.state)}</button></div>` : '');
+        return `<div class="ap${openEdit.has(p.id) ? ' editing' : ''}" style="--c:${hex}">
           <div class="ap-main">
             <div class="ap-fields">
             <div class="ap-who">
@@ -273,6 +322,7 @@ window.VLConsole = {
               <button class="mini" data-life="${p.id}|5">+5</button>
             </div>
             <button class="mini wide" data-toggle="${p.id}">${t('adm.commander')} ${openCmd.has(p.id) ? '▲' : '▼'}</button>
+            <button class="mini ap-edit" data-edit="${p.id}" aria-expanded="${openEdit.has(p.id)}">${t('adm.edit')} ${openEdit.has(p.id) ? '▲' : '▼'}</button>
             <button class="mini reconnect ${p.connected ? '' : 'off'}" data-claim="${p.id}" title="${t('adm.reconnectTitle')}">${t('adm.reconnect')}</button>
             </div>
             </div>
@@ -315,11 +365,18 @@ window.VLConsole = {
         const [kind, id] = el.dataset.admk.split('|');
         el.onclick = () => send('admin:marker', { kind, id: el.classList.contains('on') ? null : id });
       });
+      root.querySelectorAll('[data-concede]').forEach((el) => {
+        const p = page.state.players.find((x) => x.id === el.dataset.concede);
+        el.onclick = () => send('admin:concede', { id: p.id, on: !p.conceded }, p.conceded ? null : { text: t('adm.concedeQ', { name: p.name }), ok: t('concede.ok') });
+      });
       root.querySelectorAll('[data-partner]').forEach((el) => {
         el.onchange = () => send('admin:partner', { id: el.dataset.partner, on: el.checked });
       });
       root.querySelectorAll('[data-toggle]').forEach((el) => {
         el.onclick = () => { const id = el.dataset.toggle; openCmd.has(id) ? openCmd.delete(id) : openCmd.add(id); renderAdmin(); };
+      });
+      root.querySelectorAll('[data-edit]').forEach((el) => {
+        el.onclick = () => { const id = el.dataset.edit; openEdit.has(id) ? openEdit.delete(id) : openEdit.add(id); renderAdmin(); };
       });
       root.querySelectorAll('[data-claim]').forEach((el) => { el.onclick = () => showClaim(el.dataset.claim); });
       root.querySelectorAll('[data-kick]').forEach((el) => {

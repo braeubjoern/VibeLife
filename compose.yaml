@@ -16,6 +16,14 @@ services:
       # network_mode: host and set MDNS_NAME: vibelife (see docs/container.md).
     volumes:
       - vibelife-data:/data
+    # Runs without root and needs no extra rights.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
 
 volumes:
   vibelife-data:

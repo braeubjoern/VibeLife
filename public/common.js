@@ -36,16 +36,35 @@ const VL = {
     return VL.poisonOf(p, state) >= (VL.teamOf(p, state) ? VL.POISON_OUT_TEAM : VL.POISON_OUT);
   },
   isDead(p, state) {
-    const out = (q) => q.life <= 0 || Object.values(q.cmd).some((v) => v >= 21);
+    const out = (q) => !!q.conceded || q.life <= 0 || VL.cmdValues(q).some((v) => v >= 21);
     // Two-Headed Giant: when one player loses (e.g. 21 commander damage), the whole team loses;
     // poison counts for the team (15).
     const team = VL.teamOf(p, state);
     if (team) return team.some(out) || VL.poisonLethal(p, state);
     return out(p) || VL.poisonLethal(p, state);
   },
+  // What the concede button offers p: 'on' (give up), 'off' (take it back) or null (out or game over).
+  concedeState(p, state) {
+    if (state.phase !== 'running') return null;
+    if (p.conceded) return 'off';
+    return VL.isDead(p, state) || VL.winner(state) ? null : 'on';
+  },
+  // The opponents "each opponent loses life" hits: everybody still in who is not in p's team.
+  opponentsOf(state, p) {
+    return state.players.filter((o) => o.id !== p.id && !(p.team && o.team === p.team) && !VL.isDead(o, state));
+  },
+  // The player may undo this change: their own change to their own values, or their "each opponent loses".
+  canUndo(e, pid) {
+    return e.by === pid && (e.pid === pid || !!e.drain);
+  },
   // Commander damage that p received from the opponent's commander n (1 or 2).
+  // p.cmd = { [fromId]: [first commander, second commander] }.
   cmdValue(p, fromId, n = 1) {
-    return p.cmd[n === 2 ? `${fromId}:2` : fromId] || 0;
+    return (p.cmd[fromId] || [])[n - 1] || 0;
+  },
+  // All commander damage values p received, from every commander of every opponent.
+  cmdValues(p) {
+    return Object.values(p.cmd).flat();
   },
   // ---------- updates
   // Version of the files this browser last loaded (sent to the server for the action log).
@@ -203,6 +222,14 @@ const VL = {
   avatarName(a) {
     return VL_AVATARS.name(a.id || a, I18N.lang);
   },
+  // Below 30 % of the starting life a player's avatar looks battered (only while the game runs).
+  isHurt(p, state) {
+    return state.phase === 'running' && p.life < state.settings.startingLife * 0.3;
+  },
+  // The player's avatar SVG, battered when hurt.
+  avatarSvg(state, p) {
+    return VL_AVATARS.svg(p.avatar, { hurt: VL.isHurt(p, state) });
+  },
   // A random default player and its avatar: an animal with an item, no human names, so nobody is
   // assigned a gender. English "Lantern Otter", German "Otter mit Laterne"; the avatar is the
   // same combination. Names in `takenNames` (any case), avatars in `takenAvatars` and names longer
@@ -244,7 +271,7 @@ const VL = {
       const oh = VL.colorHex(state, o.color);
       const who = `<span class="cmd-who" style="--oc:${oh}"><i class="cmd-dot"></i>${VL.esc(o.name)}</span>`;
       if (!o.partner) {
-        const v = p.cmd[o.id] || 0;
+        const v = VL.cmdValue(p, o.id);
         return `<div class="cmd-row ${v >= 21 ? 'lethal' : ''}">${who}${b(o, -1)}<span class="cmd-val">${v}</span>${b(o, 1)}</div>`;
       }
       const step = (n) => {
@@ -300,6 +327,9 @@ const VL = {
       const p = state.players.find((x) => x.id === e.pid);
       const c = p && (p.counters || []).find((x) => x.id === e.ctrId);
       name = VL.esc(c ? c.name : '?');
+    } else if (e.drain && e.by !== e.pid) { // each opponent loses: whose doing it was
+      const o = state.players.find((x) => x.id === e.by);
+      name = VL.esc(o ? o.name : '?');
     }
     return { lead, name, gm: e.by === 'gm' ? ` \u00b7 ${VL.esc(t('chg.gm'))}` : '' };
   },
@@ -311,13 +341,13 @@ const VL = {
     }
     return null;
   },
-  // The change the player can undo now: their own newest entry, younger than 8 s and newer than
+  // The change the player can undo now: their own newest entry (see canUndo), younger than 8 s and newer than
   // `after` (the time of the entry undone last, so older ones are not offered again). Else null.
   undoEntry(state, pid, now, after = 0) {
     const list = state.recent || [];
     for (let i = list.length - 1; i >= 0; i--) {
       const e = list[i];
-      if (e.pid === pid && e.by === pid) return now - e.at <= VL.UNDO_BTN_MS && e.at > after ? e : null;
+      if (VL.canUndo(e, pid)) return now - e.at <= VL.UNDO_BTN_MS && e.at > after ? e : null;
     }
     return null;
   },
@@ -337,12 +367,29 @@ const VL = {
     const result = roll.kind === 'coin' ? I18N.t('dice.' + roll.result) : String(roll.result);
     let who;
     if (roll.by === 'gm') who = I18N.t('chg.gm');
-    else { const p = state.players.find((x) => x.id === roll.by); who = p ? p.name : '?'; }
+    else { const p = state.players.find((x) => x.id === roll.by); who = p ? p.name : roll.name || '?'; }
     const byHtml = I18N.t(roll.kind === 'coin' ? 'dice.byCoin' : 'dice.by', { name: VL.esc(who) });
     return { result, byHtml, line: `${byHtml}: ${result}` };
   },
-  // A roll counts as "latest" on a phone for 5 s.
-  ROLL_LINE_MS: 5000,
+  // How long a roll spins before its result shows, the same on the dashboard, the phones and the table view.
+  ROLL_SPIN_MS: 1500,
+  // A roll counts as "latest" on a phone until 5 s after the spin.
+  ROLL_LINE_MS: 6500,
+  // The faces a roll spins through.
+  rollFaces(kind) {
+    return kind === 'coin' ? [I18N.t('dice.heads'), I18N.t('dice.tails')] : Array.from({ length: kind === 'd6' ? 6 : 20 }, (_, i) => String(i + 1));
+  },
+  // The roll line of the phones and the table view at time now (server time): a random face while the
+  // roll spins (not with animations off), then the result, '' once the roll is no longer the latest.
+  rollLineHtml(state, roll, now) {
+    if (!roll) return '';
+    const age = now - roll.at;
+    if (age >= VL.ROLL_LINE_MS) return '';
+    const txt = VL.rollText(state, roll);
+    if (age >= VL.ROLL_SPIN_MS || (state.settings && state.settings.animations === false)) return txt.line;
+    const faces = VL.rollFaces(roll.kind);
+    return `${txt.byHtml}: <span class="dice-spin">${VL.esc(faces[Math.floor(Math.random() * faces.length)])}</span>`;
+  },
   // The event and data a counter button (countersHtml) sends.
   counterEvent(b) {
     const delta = Number(b.dataset.d);
@@ -355,6 +402,191 @@ const VL = {
     if ((p.counters || []).length >= 3) return '';
     return `<form class="ctr-form" autocomplete="off"><input type="text" class="ctr-input" maxlength="16" enterkeyhint="done" placeholder="${VL.esc(I18N.t('ctr.namePh'))}" aria-label="${VL.esc(I18N.t('ctr.namePh'))}">
       <button type="submit" class="btn ctr-add" ${btn}>${VL.esc(I18N.t('ctr.add'))}</button></form><p class="ctr-err error"></p>`;
+  },
+  // ---------- each opponent loses life, conceding
+  // The form { n, gain, err } of the sheet, brought into range. gain = 'none' | 'once' | 'sum'.
+  drainForm(form = {}) {
+    const n = Number.isInteger(form.n) ? Math.min(99, Math.max(1, form.n)) : 1;
+    return { n, gain: ['once', 'sum'].includes(form.gain) ? form.gain : 'none', err: form.err || '' };
+  },
+  // The sheet of player p (buttons: data-drn, data-drn-gain, data-drn-act).
+  drainSheetHtml(state, p, form, btn = '') {
+    const t = I18N.t;
+    const f = VL.drainForm(form);
+    const opps = VL.opponentsOf(state, p);
+    const gain = { none: 0, once: f.n, sum: f.n * opps.length };
+    const chips = Object.keys(gain).map((g) => `<button type="button" class="atk-chip${g === f.gain ? ' sel' : ''}" ${btn} data-drn-gain="${g}" aria-pressed="${g === f.gain}">${VL.esc(t('drn.' + g, { n: gain[g] }))}</button>`).join('');
+    const label = t('drn.send', { n: f.n }) + (gain[f.gain] ? t('drn.sendGain', { n: gain[f.gain] }) : '');
+    return `<h2 class="atk-title">${VL.esc(t('drn.title'))}</h2>
+      <p class="drn-who">${opps.map((o) => VL.esc(o.name)).join(', ')}</p>
+      ${VL.attackStepHtml(t('drn.n'), 'drn', 'n', f.n, 1, 99, btn)}
+      <p class="sheet-sub">${VL.esc(t('drn.you'))}</p>
+      <div class="atk-chips">${chips}</div>
+      <p class="error atk-err" role="alert">${VL.esc(f.err)}</p>
+      <div class="atk-actions">
+        <button type="button" class="atk-btn" ${btn} data-drn-act="cancel">${VL.esc(t('dlg.cancel'))}</button>
+        <button type="button" class="atk-btn" ${btn} data-drn-act="send"${opps.length ? '' : ' disabled'}>${VL.esc(label)}</button>
+      </div>`;
+  },
+  // Applies a tap on one of the sheet's form buttons; false for Cancel and Apply (the page handles them).
+  drainTap(form, d) {
+    if (d.drn) form.n += Number(d.d);
+    else if (d.drnGain) form.gain = d.drnGain;
+    else return false;
+    form.err = '';
+    return true;
+  },
+  // Label of the concede button for VL.concedeState ('' = no button).
+  concedeLabel(p, state) {
+    const c = VL.concedeState(p, state);
+    return c ? I18N.t(c === 'on' ? 'concede.on' : 'concede.off') : '';
+  },
+  // "Eliminated" or "Conceded" for a player who is out.
+  outLabel(p) {
+    return I18N.t(p.conceded ? 'game.conceded' : 'game.out');
+  },
+  // ---------- direct attack
+  // Markup for the attack sheet, the attacker's open attacks and the defender's dialog, shared by the
+  // phone and the table view. Buttons carry data-atk* / data-blk* attributes (plus `btn`, extra
+  // attributes for the page); the page keeps the form objects and wires the events.
+  ATTACK_MAX: 99,
+  // Replaces el's content and puts the focus back on the button with the same data-* attributes, so a
+  // stepper tapped again and again keeps the focus across updates.
+  replaceKeepFocus(el, html) {
+    const a = document.activeElement;
+    const key = a && el.contains(a) ? [...a.attributes].filter((x) => x.name.startsWith('data-')).map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join('') : '';
+    el.innerHTML = html;
+    const again = key && el.querySelector(key);
+    if (again && !again.disabled) again.focus();
+  },
+  // Players p may attack: everybody else who is still in, in Two-Headed Giant only players of other teams.
+  attackTargets(state, p) {
+    const shared = state.settings && state.settings.sharedLife;
+    return state.players.filter((o) => o.id !== p.id && !(shared && p.team && o.team === p.team) && !VL.isDead(o, state));
+  },
+  // The attack form { to, dmg, cmd, slot, err } brought into range for p: an opponent that can still be
+  // attacked (the only one is preselected), damage 1..99, commander part 0..damage, slot 2 only with two
+  // commanders and a commander part.
+  attackForm(state, p, form = {}) {
+    const clamp = (v, lo, hi, d) => (Number.isInteger(v) ? Math.min(hi, Math.max(lo, v)) : d);
+    const targets = VL.attackTargets(state, p);
+    const to = targets.some((o) => o.id === form.to) ? form.to : targets.length === 1 ? targets[0].id : null;
+    const dmg = clamp(form.dmg, 1, VL.ATTACK_MAX, 1);
+    const cmd = clamp(form.cmd, 0, dmg, 0);
+    return { to, dmg, cmd, slot: p.partner && cmd > 0 && form.slot === 2 ? 2 : 1, err: form.err || '' };
+  },
+  // Open attacks on / by a player, oldest first.
+  attacksOn(state, pid) {
+    return (state.attacks || []).filter((a) => a.to === pid);
+  },
+  attacksBy(state, pid) {
+    return (state.attacks || []).filter((a) => a.from === pid);
+  },
+  // The block form { block, blockCmd, err } brought into range for an attack.
+  blockForm(attack, form = {}) {
+    const clamp = (v, hi) => (Number.isInteger(v) ? Math.min(hi, Math.max(0, v)) : 0);
+    return { block: clamp(form.block, attack.dmg - attack.cmd), blockCmd: clamp(form.blockCmd, attack.cmd), err: form.err || '' };
+  },
+  // What confirming a block costs the defender, as the server applies it: { life, cmd }. The commander
+  // part takes life too when commander damage subtracts life.
+  blockLoss(state, attack, form) {
+    const f = VL.blockForm(attack, form);
+    const cmd = attack.cmd - f.blockCmd;
+    const life = attack.dmg - attack.cmd - f.block + (state.settings.cmdAffectsLife ? cmd : 0);
+    return { life, cmd };
+  },
+  // What an attack does to the defender without a block, for the console: ["Ben: 40 → 33 life",
+  // "Commander damage from Anna: 0 → 3"] (plain text). With shared life the total is the team's.
+  attackResult(state, attack) {
+    const from = state.players.find((x) => x.id === attack.from);
+    const d = state.players.find((x) => x.id === attack.to);
+    if (!from || !d) return [];
+    const loss = VL.blockLoss(state, attack, {});
+    const out = [];
+    if (loss.life > 0) out.push(I18N.t('atk.resLife', { name: d.name, from: d.life, to: d.life - loss.life }));
+    if (loss.cmd > 0) {
+      const had = VL.cmdValue(d, attack.from, attack.slot);
+      out.push(I18N.t('atk.resCmd', { name: from.name, from: had, to: had + loss.cmd }));
+    }
+    return out;
+  },
+  // One line for an open attack, HTML-escaped: "⚔ Anna → Ben: 7 (3 commander)", "(3 from commander 2)" for
+  // the second one; show = 'to' leaves out the attacker ("⚔ Ben: 7 …"), 'from' the defender.
+  attackLine(state, attack, show = 'both') {
+    const name = (id) => { const p = state.players.find((x) => x.id === id); return VL.esc(p ? p.name : '?'); };
+    const who = show === 'to' ? name(attack.to) : show === 'from' ? name(attack.from) : `${name(attack.from)} → ${name(attack.to)}`;
+    const cmd = attack.cmd ? ' ' + VL.esc(I18N.t(attack.slot === 2 ? 'atk.lineCmd2' : 'atk.lineCmd', { n: attack.cmd })) : '';
+    return `\u2694 ${who}: ${attack.dmg}${cmd}`;
+  },
+  // A − / value / + row; key goes into data-<attr>, the value into data-<attr>-val.
+  attackStepHtml(label, attr, key, value, min, max, btn = '') {
+    const b = (d) => `<button type="button" class="cbtn" ${btn} data-${attr}="${key}" data-d="${d}"${(d < 0 ? value <= min : value >= max) ? ' disabled' : ''} aria-label="${VL.esc(label)} ${d < 0 ? '−' : '+'}1">${d < 0 ? '−' : '+'}</button>`;
+    return `<div class="ctr-row atk-row"><span class="ctr-name">${VL.esc(label)}</span>${b(-1)}<span class="cmd-val" data-${attr}-val="${key}">${value}</span>${b(1)}</div>`;
+  },
+  // The attack sheet of player p for a form (see attackForm).
+  attackSheetHtml(state, p, form, btn = '') {
+    const t = I18N.t;
+    const f = VL.attackForm(state, p, form);
+    const chip = (sel, attrs, label, hex) => `<button type="button" class="atk-chip${sel ? ' sel' : ''}" ${btn} ${attrs} aria-pressed="${sel}"${hex ? ` style="--oc:${hex}"` : ''}>${hex ? '<i class="cmd-dot"></i>' : ''}<span class="atk-chip-name">${label}</span></button>`;
+    const targets = VL.attackTargets(state, p);
+    const opps = targets.length
+      ? targets.map((o) => chip(o.id === f.to, `data-atk-to="${VL.esc(o.id)}"`, VL.esc(o.name), VL.colorHex(state, o.color))).join('')
+      : `<p class="cmd-hint">${VL.esc(t('atk.noOpp'))}</p>`;
+    const slots = p.partner && f.cmd > 0
+      ? `<div class="atk-chips atk-slots">${[1, 2].map((n) => chip(f.slot === n, `data-atk-slot="${n}"`, VL.esc(t('atk.slot', { n })))).join('')}</div>` : '';
+    return `<h2 class="atk-title">${VL.esc(t('atk.open'))}</h2>
+      <p class="sheet-sub">${VL.esc(t('atk.opp'))}</p>
+      <div class="atk-chips">${opps}</div>
+      ${VL.attackStepHtml(t('atk.dmg'), 'atk', 'dmg', f.dmg, 1, VL.ATTACK_MAX, btn)}
+      ${VL.attackStepHtml(t('atk.cmd'), 'atk', 'cmd', f.cmd, 0, f.dmg, btn)}
+      ${slots}
+      <p class="error atk-err" role="alert">${VL.esc(f.err)}</p>
+      <div class="atk-actions">
+        <button type="button" class="atk-btn" ${btn} data-atk-act="cancel">${VL.esc(t('dlg.cancel'))}</button>
+        <button type="button" class="atk-btn" ${btn} data-atk-act="send"${f.to ? '' : ' disabled'}>${VL.esc(t('atk.send'))}</button>
+      </div>`;
+  },
+  // The attacker's open attacks, each with Withdraw ('' when there are none).
+  // When the defender asked to cancel, the row says so and has Cancel attack (withdraw) and Keep attack.
+  attackOutHtml(state, p, btn = '') {
+    const t = I18N.t;
+    const b = (act, id, label) => `<button type="button" class="atk-btn atk-withdraw" ${btn} data-atk-act="${act}" data-id="${VL.esc(id)}">${VL.esc(label)}</button>`;
+    return VL.attacksBy(state, p.id).map((a) => {
+      if (!a.cancel) return `<div class="atk-out-row"><span class="atk-line">${VL.attackLine(state, a, 'to')} – ${VL.esc(t('atk.waiting'))}</span>${b('withdraw', a.id, t('atk.withdraw'))}</div>`;
+      return `<div class="atk-out-row atk-asked"><span class="atk-line">${VL.attackLine(state, a, 'to')}</span><span class="atk-ask">${VL.esc(t('atk.wantsCancel'))}</span>
+        <span class="atk-out-acts">${b('keep', a.id, t('atk.keep'))}${b('withdraw', a.id, t('atk.cancelAccept'))}</span></div>`;
+    }).join('');
+  },
+  // True when a failed answer only means the attack is already gone (answered or withdrawn elsewhere):
+  // `state` is the latest state, `id` the attack the request was about.
+  attackGone(state, r, id) {
+    return !!(r && r.error === 'err.notPossible') && !(state.attacks || []).some((a) => a.id === id);
+  },
+  // The defender's dialog for an attack and a block form (see blockForm). It has no dismiss: the attack is
+  // answered or withdrawn. Ask to cancel (data-blk-act="cancel") needs the attacker's consent.
+  // opts.undo: show "↶ Undo" (data-blk-act="undo") because the defender has an undoable change of their own,
+  // for example the answer to the attack before this one.
+  blockDialogHtml(state, attack, form, btn = '', opts = {}) {
+    const t = I18N.t;
+    const f = VL.blockForm(attack, form);
+    const from = state.players.find((x) => x.id === attack.from);
+    const params = { name: VL.esc(from ? from.name : '?'), dmg: attack.dmg, cmd: attack.cmd };
+    const text = t(attack.cmd ? 'atk.incoming' : 'atk.incomingPlain', params);
+    const normal = attack.dmg - attack.cmd;
+    const loss = VL.blockLoss(state, attack, f);
+    let label = t('atk.confirmNone');
+    if (loss.life > 0) label = t('atk.confirm', { life: loss.life }) + (loss.cmd > 0 ? t('atk.confirmCmd', { cmd: loss.cmd }) : '');
+    else if (loss.cmd > 0) label = t('atk.confirmCmdOnly', { cmd: loss.cmd });
+    return `<h2 class="atk-title">${VL.esc(t('atk.open'))}</h2>
+      <p class="blk-text">${text}</p>
+      ${normal > 0 ? VL.attackStepHtml(t('atk.block'), 'blk', 'block', f.block, 0, normal, btn) : ''}
+      ${attack.cmd > 0 ? VL.attackStepHtml(t('atk.blockCmd'), 'blk', 'blockCmd', f.blockCmd, 0, attack.cmd, btn) : ''}
+      <button type="button" class="atk-btn blk-all" ${btn} data-blk-act="all"${f.block === normal && f.blockCmd === attack.cmd ? ' disabled' : ''}>${VL.esc(t('atk.blockAll'))}</button>
+      <p class="error blk-err" role="alert">${VL.esc(f.err)}</p>
+      <button type="button" class="atk-btn blk-confirm" ${btn} data-blk-act="confirm" data-id="${VL.esc(attack.id)}">${VL.esc(label)}</button>
+      ${attack.cancel ? `<p class="blk-asked">${VL.esc(t('atk.cancelWait', { name: from ? from.name : '?' }))}</p>` : ''}
+      <button type="button" class="atk-btn blk-cancel" ${btn} data-blk-act="cancel" data-id="${VL.esc(attack.id)}"${attack.cancel ? ' disabled' : ''}>${VL.esc(t('atk.askCancel'))}</button>
+      ${opts.undo ? `<button type="button" class="atk-btn blk-undo" ${btn} data-blk-act="undo">${VL.esc(t('undo'))}</button>` : ''}`;
   },
   formatLabel(state) {
     const f = state.formats.find((x) => x.id === state.settings.format);

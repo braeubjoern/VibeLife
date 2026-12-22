@@ -20,7 +20,7 @@
   <div class="console-title" data-i18n="top.console">Game master console</div>
   <button id="fsBtn" class="btn icon-btn" data-i18n="top.fullscreen" data-i18n-title="top.fullscreenTitle">⛶ Fullscreen</button>
   <button id="reloadBtn" class="btn icon-btn reload-btn hidden" data-i18n-title="top.reload" aria-label="Reload">↻</button>
-  <button id="adminBtn" class="btn icon-btn" data-i18n="top.admin" data-i18n-title="top.adminTitle">⚙ Game master</button>
+  <a id="adminBtn" class="btn icon-btn no-underline" href="/admin" target="_blank" rel="noopener" data-i18n="top.admin" data-i18n-title="top.adminTitle">⚙ Game master</a>
 </header>
 
 <main>
@@ -51,6 +51,7 @@
   <div class="win-inner">
     <div class="win-label" data-i18n="win.label">Victory</div>
     <div id="winName" class="win-name"></div>
+    <div id="winRecap" class="recap"></div>
   </div>
 </div>
 
@@ -79,33 +80,36 @@
 <!-- Admin -->
 <div id="adminModal" class="modal hidden">
   <div class="modal-box">
-    <button class="close" data-close>✕</button>
-    <!-- Only in console mode (/admin): how to bring up the dashboard, live status -->
-    <div id="consoleInfo" class="console-info">
-      <div class="ci-card">
-        <h3 data-i18n="ci.dash">Dashboard</h3>
-        <p data-i18n="ci.dashText">Open this address on the big screen (e.g. a TV):</p>
-        <p class="dash-url" id="dashUrl"></p>
-        <p id="dashStatus" class="dash-status"></p>
-      </div>
-      <div class="ci-card ci-join">
-        <div id="consoleQr" class="qr small-qr"></div>
-        <div>
-          <h3 data-i18n="ci.players">Players</h3>
-          <p data-i18n="ci.playersText">Scan the QR code on the dashboard – or here:</p>
-          <p class="url" id="consoleJoinUrl"></p>
-          <p class="url local-url hidden" id="consoleLocalUrl"><span data-i18n="qr.or">or</span> <span></span></p>
+    <!-- Addresses and QR code: open in the lobby, one line during a game (console.js) -->
+    <details id="consoleHead" class="ci-wrap" open>
+      <summary><span class="ci-sum" data-i18n="ci.head">Connect devices</span> <span id="headStatus" class="ci-sum-status"></span></summary>
+      <!-- How to bring up the dashboard, live status -->
+      <div id="consoleInfo" class="console-info">
+        <div class="ci-card">
+          <h3 data-i18n="ci.dash">Dashboard</h3>
+          <p data-i18n="ci.dashText">Open this address on the big screen (e.g. a TV):</p>
+          <p class="dash-url" id="dashUrl"></p>
+          <p id="dashStatus" class="dash-status"></p>
+        </div>
+        <div class="ci-card ci-join">
+          <div id="consoleQr" class="qr small-qr"></div>
+          <div>
+            <h3 data-i18n="ci.players">Players</h3>
+            <p data-i18n="ci.playersText">Scan the QR code on the dashboard – or here:</p>
+            <p class="url" id="consoleJoinUrl"></p>
+            <p class="url local-url hidden" id="consoleLocalUrl"><span data-i18n="qr.or">or</span> <span></span></p>
+          </div>
+        </div>
+        <div class="ci-card">
+          <h3 data-i18n="ci.status">Game status</h3>
+          <p id="gameStatus"></p>
         </div>
       </div>
-      <div class="ci-card">
-        <h3 data-i18n="ci.status">Game status</h3>
-        <p id="gameStatus"></p>
-      </div>
-    </div>
-    <!-- Only in console mode: help when phones cannot reach the server -->
-    <details class="ci-help">
-      <summary data-i18n="ci.fwTitle">Phones can't connect?</summary>
-      <p id="fwHint" data-i18n-html="ci.fwText" data-i18n-params='{"port":"3000"}'></p>
+      <!-- Only in console mode: help when phones cannot reach the server -->
+      <details class="ci-help">
+        <summary data-i18n="ci.fwTitle">Phones can't connect?</summary>
+        <p id="fwHint" data-i18n-html="ci.fwText" data-i18n-params='{"port":"3000"}'></p>
+      </details>
     </details>
     <div id="pinView">
       <div id="pinLogin">
@@ -149,6 +153,12 @@
         </div>
         <p class="hint" data-i18n="restore.hint"></p>
       </div>
+      <!-- Only while direct attacks are open (console.js, renderAttacks) -->
+      <section id="admAttacks" class="adm-card adm-game hidden">
+        <h3 id="admAttacksTitle" aria-live="polite"></h3>
+        <p class="hint adm-atk-hint" data-i18n="adm.attacksHint"></p>
+        <div id="admAttackList" class="adm-atks"></div>
+      </section>
       <section class="adm-card adm-game">
         <h3 data-i18n="adm.game">Game</h3>
         <div class="admin-actions" id="adminActions"></div>
@@ -195,16 +205,10 @@
           </label>
           <label class="check"><input id="setAutoStart" type="checkbox"> <span data-i18n="set.autoStart">Draw the starting player automatically</span></label>
           <label class="check"><input id="setCmdLife" type="checkbox"> <span data-i18n="set.cmdLife">Commander damage also reduces life</span></label>
+          <label class="check"><input id="setDirectAttack" type="checkbox"> <span data-i18n="set.directAttack">Direct attack</span></label>
           <label class="check"><input id="setShared" type="checkbox"> <span data-i18n="set.shared">Two-Headed Giant: team mates share one life total</span></label>
           <p id="sharedHint" class="hint hidden"></p>
         </div>
-      </section>
-      <section class="adm-danger">
-        <div>
-          <h3 data-i18n="reset.title">Reset everything</h3>
-          <p data-i18n="reset.text"></p>
-        </div>
-        <button class="btn danger" id="resetAllBtn" data-i18n="reset.btn">Reset everything</button>
       </section>
       <section class="adm-card adm-wide">
         <h3 data-i18n="adm.systemSettings">System settings</h3>
@@ -214,6 +218,9 @@
           <label class="adm-field"><span data-i18n="set.mdns">Network name</span>
             <div class="mdns-input"><input id="setMdns" type="text" maxlength="63" spellcheck="false" autocapitalize="off" autocomplete="off"><span>.local</span></div></label>
           <p class="hint" id="mdnsHint"></p>
+          <label class="adm-field"><span data-i18n="set.ownUrl">Own address (HTTPS)</span>
+            <input id="setOwnUrl" type="text" inputmode="url" maxlength="260" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
+          <p class="hint" id="ownUrlHint"></p>
         </div>
         <form id="pinChangeForm" class="pin-change">
           <h4 data-i18n="pinChange.title">Change PIN</h4>
@@ -224,6 +231,13 @@
           <p id="pinChangeMsg" class="hint"></p>
         </form>
         <p id="pinEnvHint" class="hint hidden" data-i18n-html="pinChange.env"></p>
+      </section>
+      <section class="adm-danger">
+        <div>
+          <h3 data-i18n="reset.title">Reset everything</h3>
+          <p data-i18n="reset.text"></p>
+        </div>
+        <button class="btn danger" id="resetAllBtn" data-i18n="reset.btn">Reset everything</button>
       </section>
       <!-- Action log: loaded when opened (admin only) -->
       <details id="logView" class="log-view">
@@ -261,6 +275,7 @@
 <script src="/dialog.js"></script>
 <script src="/keepawake.js"></script>
 <script src="/fx.js"></script>
+<script src="/recap.js"></script>
 <script src="/console.js"></script>
 <script src="/display.js"></script>
 </body>

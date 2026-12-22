@@ -1,10 +1,10 @@
-// Dashboard (/dash, the TV) and game master console (/admin); / shows both on one screen.
+// Dashboard (/dash, the TV) and game master console (/admin); / is the dashboard with a link to the console.
 // Renders the state the server pushes over Socket.IO; console actions are 'admin:*' messages,
 // answered only after the PIN login.
 (() => {
   const $ = (id) => document.getElementById(id);
-  // /dash = dashboard (display only), /admin = game master console (laptop), / = both on one screen
-  const MODE = /^\/dash\b/.test(location.pathname) ? 'dash' : /^\/admin\b/.test(location.pathname) ? 'admin' : 'combined';
+  // /dash = dashboard (display only), /admin = game master console (laptop), / = dashboard with a link to the console
+  const MODE = /^\/dash\b/.test(location.pathname) ? 'dash' : /^\/admin\b/.test(location.pathname) ? 'admin' : 'main';
   document.body.classList.add('mode-' + MODE);
   // The about page leads back here.
   document.querySelectorAll('.about-link').forEach((a) => { a.href = '/about?from=' + location.pathname; });
@@ -39,7 +39,7 @@
       $('consoleQr').innerHTML = info.svg;
       link($('consoleJoinUrl'), info.url);
       // Firewall hint with the port the phones actually use.
-      $('fwHint').dataset.i18nParams = JSON.stringify({ port: new URL(info.url).port || '80' });
+      $('fwHint').dataset.i18nParams = JSON.stringify({ port: new URL(info.url).port || (info.url.startsWith('https:') ? '443' : '80') });
       I18N.apply($('fwHint').parentElement);
       link($('dashUrl'), info.dashUrl);
       // The local name (vibelife.local) as a second address to type in.
@@ -52,7 +52,8 @@
     }
   }
   loadQr();
-  let localHost = null; // the server's mDNS name is ready a moment after the start
+  // The addresses change: the server's mDNS name is ready a moment after the start, the own address is set in the console.
+  let addresses = null;
 
   // ---------------------------------------------------------------- state
   socket.on('connect', () => {
@@ -67,7 +68,8 @@
     const prevRound = lastRound;
     state = s;
     $('appVersion').textContent = s.version ? `v${s.version}` : '';
-    if ((s.localHost || null) !== localHost) { localHost = s.localHost || null; loadQr(); }
+    const adr = `${s.localHost || ''} ${s.ownAddress || ''}`;
+    if (adr !== addresses) { addresses = adr; loadQr(); }
     clockOffset = s.serverNow - Date.now();
     lastRound = s.round;
     if (I18N.setLang(s.settings.language)) { setTitle(); $('board').innerHTML = ''; } // rebuild everything in the new language
@@ -86,12 +88,12 @@
       if (running) renderBoard();
       else { clearGameOverlays(); renderLobby(); }
     }
-    if (MODE !== 'dash') consoleUi.render();
+    if (MODE === 'admin') consoleUi.render();
   }
 
   // Avatar with a green (connected) or red (not connected) frame.
   const avatar = (p, cls = '') =>
-    `<span class="av ${cls} ${p.connected ? 'on' : 'off'}" title="${t(p.connected ? 'av.on' : 'av.off')}">${VLAvatars.svg(p.avatar)}</span>`;
+    `<span class="av ${cls} ${p.connected ? 'on' : 'off'}" title="${t(p.connected ? 'av.on' : 'av.off')}">${VL.avatarSvg(state, p)}</span>`;
 
   // ---------------------------------------------------------------- turn info (top bar)
   function turnInfoHtml() {
@@ -110,7 +112,8 @@
   // The change badge on a tile goes away 4 s after the change (a new state brings the next one).
   setInterval(() => {
     const now = Date.now() + clockOffset;
-    document.querySelectorAll('.tile-chg').forEach((el) => { if (now - Number(el.dataset.at) > VL.CHANGE_BADGE_MS) el.remove(); });
+    // the open-attack badge (.tile-atk) has no data-at and stays until the attack is answered
+    document.querySelectorAll('.tile-chg:not(.tile-atk)').forEach((el) => { if (now - Number(el.dataset.at) > VL.CHANGE_BADGE_MS) el.remove(); });
   }, 250);
 
   // Back in the lobby (reset, "Back to lobby"): nothing of the last game may stay on screen.
@@ -234,7 +237,22 @@
         return pill('monarch', '👑') + pill('initiative', '🏰');
       };
       // Last change of a player, only while it is young. Only the name may be cut when the tile is narrow; the full text is the title.
+      // An open direct attack on the player replaces it: sword, the attacker's avatar and the damage, below it the commander part and how many more wait.
+      const attackBadge = (pid) => {
+        const list = VL.attacksOn(state, pid);
+        if (!list.length) return '';
+        const a = list[0];
+        const from = state.players.find((x) => x.id === a.from);
+        const n = list.length - 1;
+        // Narrow tiles hide the words (.atk-w); the title has the full text with all names.
+        const cmd = a.cmd ? `<span class="atk-c">\u{1F396} ${a.cmd}<span class="atk-w"> Cmd</span></span>` : '';
+        const more = n ? `<span class="atk-n"><span class="atk-w">${t(n === 1 ? 'tile.atkMore1' : 'tile.atkMore', { n })}</span><span class="atk-s">+${n}</span></span>` : '';
+        const title = list.map((x) => VL.attackLine(state, x, 'from')).join('; ');
+        return `<span class="tile-chg tile-atk" title="${title.replace(/"/g, '&quot;')}"><span class="atk-top"><span class="atk-i">\u2694</span>${from ? avatar(from, 'atk-av') : ''}<b class="atk-v">${a.dmg}</b></span>${cmd || more ? `<span class="atk-sub">${cmd}${more}</span>` : ''}</span>`;
+      };
       const changeBadge = (pid) => {
+        const atk = attackBadge(pid);
+        if (atk) return atk;
         const e = VL.badgeEntry(state, pid, Date.now() + clockOffset);
         if (!e) return '';
         const { lead, name, gm } = VL.changeParts(state, e);
@@ -260,7 +278,7 @@
         <div class="life">${p.life}</div>
         ${changeBadge(p.id)}
         ${cmd ? `<div class="cmds">${cmd}</div>` : ''}
-        ${dead ? `<div class="dead-label">${t('tile.out')}</div>` : ''}
+        ${dead ? `<div class="dead-label">${VL.outLabel(p)}</div>` : ''}
       </div>`;
     };
 
@@ -309,17 +327,21 @@
 
   // ---------------------------------------------------------------- winner
   let shownWinner = null; // key of the winner currently on screen, so it animates only once
+  let shownRecap = null; // its HTML, so other updates do not draw the lines again
   function renderWinner(win) {
     const ov = $('winner');
     const key = win ? (win.team ? 't' + win.team : 'p' + win.players[0].id) : null;
     if (!key || MODE === 'admin') { ov.classList.add('hidden'); shownWinner = null; return; }
     const chip = (p) => {
       const hex = VL.colorHex(state, p.color);
-      return `<span class="win-chip" style="--c:${hex}"><span class="win-av">${VLAvatars.svg(p.avatar)}</span>${VL.esc(p.name)}</span>`;
+      return `<span class="win-chip" style="--c:${hex}"><span class="win-av">${VL.avatarSvg(state, p)}</span>${VL.esc(p.name)}</span>`;
     };
     $('winName').innerHTML = win.team
       ? `<div class="win-team">${t('team', { n: win.team })}</div><div class="win-members">${win.players.map(chip).join('')}</div>`
       : chip(win.players[0]);
+    ov.classList.toggle('has-recap', !!state.recap);
+    const recap = VLRecap.html(state);
+    if (recap !== shownRecap) { $('winRecap').innerHTML = recap; shownRecap = recap; }
     if (shownWinner !== key) {
       ov.classList.remove('hidden', 'pop');
       void ov.offsetWidth;
@@ -413,11 +435,11 @@
     ov.classList.remove('hidden', 'done');
     if (state.settings.animations === false) { done(); return; }
     byEl.textContent = '';
-    const faces = roll.kind === 'coin' ? [t('dice.heads'), t('dice.tails')] : Array.from({ length: roll.kind === 'd6' ? 6 : 20 }, (_, i) => String(i + 1));
+    const faces = VL.rollFaces(roll.kind);
     const t0 = Date.now();
     const spin = () => {
       if (run !== rollRun) return;
-      if (Date.now() - t0 >= 1500) { done(); return; }
+      if (Date.now() - t0 >= VL.ROLL_SPIN_MS) { done(); return; }
       resEl.textContent = faces[Math.floor(Math.random() * faces.length)];
       setTimeout(spin, 70 + (Date.now() - t0) / 8);
     };

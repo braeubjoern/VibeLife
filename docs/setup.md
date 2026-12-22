@@ -1,11 +1,19 @@
 # Setup
 
+On this page: [install](#install-and-start), [admin PIN](#admin-pin), [settings](#settings),
+[game modes](#game-modes), [network](#network), [local name](#local-name-vibelifelocal),
+[HTTPS](#https-with-your-own-domain), [data and restart](#data-and-restart),
+[action log](#action-log), [security](#security)
+
 ## Install and start
 
-Requires Node.js 22 or newer. Internet is only needed for `npm install`.
+This is the way with Node.js 22 or newer. The [desktop app](desktop.md), the
+[Android TV app](android-tv.md) and the [container](container.md) need no Node.js on your computer.
 
 ```bash
-npm install
+git clone https://github.com/braeubjoern/VibeLife.git
+cd VibeLife
+npm install        # the only step that needs internet
 npm start          # Ctrl+C stops the server
 ```
 
@@ -30,8 +38,9 @@ Update: `git pull && npm install`, then restart. Permanently on a server: see [C
 | `PORT` | `3000` | Server port |
 | `ADMIN_PIN` | – | Fixed admin PIN |
 | `INITIAL_PIN` | – | First PIN, stored (hashed) only while none is set; can be changed in the console later. Used by the Android TV app |
-| `PUBLIC_URL` | – | Address for QR codes and links, e.g. `http://192.168.1.20:3000` (if the detected one is wrong) |
-| `ALLOWED_HOSTS` | – | More names the server may be reached by, comma-separated: `game.example.net` or `.myhome` (every name ending in `.myhome`). Needed only for names outside the local network endings, see [Security](#security) |
+| `PUBLIC_URL` | – | Address for QR codes and links, e.g. `http://192.168.1.20:3000` (if the detected one is wrong). An own address set in the console wins |
+| `ALLOWED_HOSTS` | – | More names the server may be reached by, comma-separated: `game.example.net` or `.myhome` (every name ending in `.myhome`). Needed only for names outside the local network endings, see [Security](#security). The first own domain also becomes the address in QR codes and links, see [HTTPS](#https-with-your-own-domain) |
+| `TRUSTED_PROXIES` | – | Rarely needed, VibeLife recognises one reverse proxy by itself. For several in a row: their addresses or networks, comma-separated (`192.168.1.10,172.30.0.0/16`), see [HTTPS](#without-the-console) |
 | `STATE_FILE` | `data/state.json` | Game state |
 | `PIN_FILE` | `admin.json` next to `STATE_FILE` | PIN hash |
 | `LOG_DIR` | `logs/` next to `STATE_FILE` | Action log |
@@ -51,7 +60,7 @@ of the network interface with the default route; VM bridges, Docker and VPN inte
 
 If phones cannot load the page while the computer can:
 
-1. Check the address in the QR code; set `PUBLIC_URL` if it is wrong.
+1. Check the address in the QR code; set the own address in the console or `PUBLIC_URL` if it is wrong.
 2. Allow incoming connections on the port:
    - Ubuntu/Mint/Debian (ufw): `sudo ufw allow 3000/tcp`
    - Fedora (firewalld): `sudo firewall-cmd --add-port=3000/tcp --permanent && sudo firewall-cmd --reload`
@@ -92,14 +101,87 @@ address below the QR code; the QR code keeps the IP, which works on every device
   many routers know their devices by host name (Fritz!Box: name the server computer `vibelife`, then
   `http://vibelife.fritz.box:3000`), or add a local DNS entry (Fritz!Box, Pi-hole, OpenWrt).
 
+### HTTPS with your own domain
+
+VibeLife itself speaks plain http. With a reverse proxy **in the local network** (Caddy, nginx,
+Traefik, Nginx Proxy Manager …) it is reachable as `https://game.example.net`, for example. Browsers
+then allow what needs https, such as installing the phone page as an app in Chrome.
+
+1. Let the domain point to the **local** address of the proxy, in the router, Pi-hole or your DNS
+   (`game.example.net` → `192.168.1.10`). Do not open a port on the router.
+2. Give the proxy a certificate the phones trust. Without access from the internet, Let's Encrypt
+   issues one with the DNS challenge.
+3. Pass requests on to VibeLife, with WebSockets and the original host name. Caddy:
+
+   ```
+   game.example.net {
+     tls /certs/game.pem /certs/game.key
+     reverse_proxy 192.168.1.20:3000
+   }
+   ```
+
+   nginx, in the `server` block with the certificate:
+
+   ```
+   location / {
+     proxy_pass http://192.168.1.20:3000;
+     proxy_http_version 1.1;
+     proxy_set_header Host $http_host;
+     proxy_set_header Upgrade $http_upgrade;
+     proxy_set_header Connection "upgrade";
+     proxy_set_header X-Forwarded-For $remote_addr;
+   }
+   ```
+
+4. Open the console as before, by IP address, and enter `https://game.example.net` under
+   *System settings → Own address (HTTPS)*.
+5. Open the console once at `https://game.example.net` and log in. This shows that the domain and the
+   certificate work. VibeLife also recognises the proxy, and wrong PINs then count per device.
+
+From then on the QR codes (also the one for a new device) and all links use this address. The IP
+address keeps working, so you can correct a wrong entry there. The local name keeps working too, the
+console just no longer shows it.
+
+- Without `https://` in front, https is meant. For a domain without https write
+  `http://game.example.net:3000`. A port is possible (`https://game.example.net:8443`),
+  a path is not.
+- A phone that joined under the old address counts as a new device under the new one. Set the address
+  before the players join, or use **New device** in the console.
+- Until the first login through the proxy, 5 wrong PINs block the login for everybody behind it for a
+  while. If the proxy gets another address, log in through it again. The proxy must set
+  `X-Forwarded-For` itself, as in the examples above.
+
+#### Without the console
+
+The address can also come from the [settings](#settings) at the start:
+
+- `PUBLIC_URL=https://game.example.net` or `ALLOWED_HOSTS=game.example.net`. The address in the console
+  wins over `PUBLIC_URL`, and that over `ALLOWED_HOSTS`. An empty field goes back to them.
+- In `ALLOWED_HOSTS` only an own domain changes the QR code. IP addresses, local names such as
+  `vibelife.fritz.box` and endings such as `.myhome` do not.
+- With an https address in one of them, the first PIN cannot be set in the console. Start the server
+  once with `INITIAL_PIN`, or use `ADMIN_PIN`.
+- `TRUSTED_PROXIES` is only needed for several proxies in a row. Enter their addresses as VibeLife
+  sees them (the IP in front of `fwd` in the log), not a network that contains the phones: they could
+  then make up their address.
+
 ## Data and restart
 
 | File | Contents |
 |------|----------|
 | `data/state.json` | Players, points, settings, table, turns (also the players' login tokens) |
 | `data/admin.json` | PIN hash |
+| `data/proxy.json` | Address of the recognised reverse proxy |
 
-Both files are written with owner-only permissions. Back up by copying `data/`.
+The files are written with owner-only permissions. Back up by copying `data/`.
+
+After a restart with saved players, the console asks: **restore last session** (everyone back in
+their seat) or **start new session** (players join again). Settings are kept either way.
+
+**After an update** (another version in `package.json`) a new session always starts; settings and table
+shape are kept, players join again. Open pages notice the new version on their next connection, fetch
+their files again past the browser cache and reload once. Pages, scripts and styles are sent with
+`Cache-Control: no-cache`, so every load checks for a newer file.
 
 ## Action log
 
@@ -122,30 +204,24 @@ the bottom) shows the last 200 KB of the current file.
   (`vibelife.log` … `vibelife.9.log`), so the log never takes more than 50 MB. The oldest file is deleted.
 - Files are owner-only. They contain IP addresses and player names: personal data, keep them local.
 
-After a restart with saved players, the console asks: **restore last session** (everyone back in
-their seat) or **start new session** (players join again). Settings are kept either way.
-
-**After an update** (another version in `package.json`) a new session always starts; settings and table
-shape are kept, players join again. Open pages notice the new version on their next connection, fetch
-their files again past the browser cache and reload once. Pages, scripts and styles are sent with
-`Cache-Control: no-cache`, so every load checks for a newer file.
-
 ## Security
 
 **VibeLife should only run in a local network** that you trust (at home, at the club). Do not make it
-reachable from the internet: no port forwarding on the router, no reverse proxy, no public server.
-It has no HTTPS, and anyone who can reach the server can join as a player before the start; game
-master actions need the PIN. Built-in protection against mistakes and misbehaving devices in the
-local network:
+reachable from the internet: no port forwarding on the router, no proxy that is reachable from outside,
+no public server. A reverse proxy for [HTTPS](#https-with-your-own-domain) belongs in the local
+network, too.
+
+Anyone who can reach the server can join as a player before the start. Game master actions need the
+PIN. Built-in protection against mistakes and misbehaving devices in the local network:
 
 - Only addresses of the local network are answered: IP addresses, `localhost`, names without a dot
   (e.g. `vibelife` from the router), names ending in `.local`, `.lan`, `.home`, `.home.arpa`,
-  `.internal`, `.localdomain` or `.fritz.box`, the computer's own name, `PUBLIC_URL` and
-  `ALLOWED_HOSTS`. Other names get `403`: a web page on the internet that points its own domain at
-  the server (DNS rebinding) cannot reach it through a visitor's browser. The server output names
-  each refused address once.
+  `.internal`, `.localdomain` or `.fritz.box`, the computer's own name, the own address from the
+  console, `PUBLIC_URL` and `ALLOWED_HOSTS`. Other names get `403`: a web page on the internet that
+  points its own domain at the server (DNS rebinding) cannot reach it through a visitor's browser. The
+  server output names each refused address once.
 - PIN attempts are rate-limited per address (see above).
-- Sockets are only accepted from the app's own origin (or `PUBLIC_URL`), so other web pages cannot
+- Sockets are only accepted from the app's own origin (or the own address), so other web pages cannot
   connect through a visitor's browser.
 - The first PIN can only be set on the server itself (local address and `localhost` Host header).
 - Content Security Policy (scripts only from the app), `nosniff`, no framing (no page can embed VibeLife).

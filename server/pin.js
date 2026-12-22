@@ -65,25 +65,35 @@ if (pinMissing() && INITIAL_PIN.length >= MIN_PIN && INITIAL_PIN.length <= 64) {
 
 // ---------- PIN attempts: after MAX_PIN_FAILS wrong PINs from one address, wait (doubling, max 15 min)
 const MAX_PIN_FAILS = 5;
+// All devices behind one proxy together. The growing waits keep a single device far below this, so in
+// practice only somebody who makes up addresses gets here.
+const MAX_PROXY_FAILS = 50;
 const pinFails = new Map(); // address -> { count, until }
 function pinLockSeconds(addr) {
   const f = pinFails.get(addr);
   return f && f.until > Date.now() ? Math.ceil((f.until - Date.now()) / 1000) : 0;
 }
-function pinFailed(addr) {
+function pinFailed(addr, max) {
   const f = pinFails.get(addr) || { count: 0, until: 0 };
   f.count += 1;
-  if (f.count >= MAX_PIN_FAILS) f.until = Date.now() + Math.min(15 * 60, 30 * 2 ** (f.count - MAX_PIN_FAILS)) * 1000;
+  if (f.count >= max) f.until = Date.now() + Math.min(15 * 60, 30 * 2 ** (f.count - max)) * 1000;
   pinFails.set(addr, f);
 }
 
 // One login attempt from addr (counted, locked out after too many): { ok } or, while locked, { wait } in seconds.
-function tryPin(addr, pin) {
-  const wait = pinLockSeconds(addr);
+// via: the address of the connection, another one than addr behind a reverse proxy.
+function tryPin(addr, via, pin) {
+  const proxy = via !== addr && `proxy ${via}`; // apart from logins from the proxy's own address
+  const wait = Math.max(pinLockSeconds(addr), proxy ? pinLockSeconds(proxy) : 0);
   if (wait) return { wait };
   const ok = typeof pin === 'string' && pin.length <= 64 && checkPin(pin);
-  if (ok) pinFails.delete(addr);
-  else pinFailed(addr);
+  if (ok) {
+    pinFails.delete(addr);
+    pinFails.delete(proxy);
+  } else {
+    pinFailed(addr, MAX_PIN_FAILS);
+    if (proxy) pinFailed(proxy, MAX_PROXY_FAILS);
+  }
   return { ok };
 }
 

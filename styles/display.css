@@ -156,6 +156,36 @@
   /* made by the console: lead, name and the GM mark stack in one column, so the mark is never cut off */
   .tile-chg.by-gm { @apply flex-col flex-nowrap items-stretch rounded-2xl text-center; max-height: none; max-width: max(4.4em, calc(50cqw - var(--ld, 2) * 0.33 * var(--life-fs) - 0.6vmin)); }
   .tile-chg .chg-gm { @apply whitespace-pre; flex: none; }
+  /* open direct attack: avatar and damage big, the rest small below; nothing here is a name, so nothing is cut */
+  .tile-chg.tile-atk { @apply flex-col flex-nowrap items-center gap-[0.15em] rounded-2xl py-[0.3em]; border-color: var(--color-blood-300); max-height: none; line-height: 1.1; font-size: clamp(1rem, 7.5cqmin, 2.6rem); }
+  .atk-top { @apply flex items-center gap-[0.3em]; }
+  .atk-av { @apply size-[1.5em] shrink-0; box-shadow: 0 0 0 2px var(--color-gold-400); }
+  .atk-v { @apply text-[1.6em] leading-none text-blood-300; }
+  .atk-sub { @apply flex flex-wrap justify-center gap-x-[0.6em] text-[0.8em]; }
+  .atk-s { display: none; }
+  @container (max-width: 36rem) {
+    .tile-chg.tile-atk { font-size: clamp(0.75rem, 5cqmin, 1.9rem); padding-inline: 0.4em; }
+    .atk-top { @apply flex-wrap justify-center gap-x-[0.2em] gap-y-[0.15em]; }
+    .atk-w { display: none; }
+    .atk-s { display: inline; }
+  }
+  .adm-atk-hint { @apply mt-0 mb-1; }
+  .adm-atks { @apply flex flex-col; }
+  .adm-atk-row { @apply grid items-center gap-x-6 gap-y-1 border-t border-gold-800/60 py-3; grid-template-columns: minmax(0, 1fr) auto; }
+  .adm-atk-row:first-child { @apply border-t-0; }
+  .adm-atk-row:last-child { @apply pb-0; }
+  .adm-atk-row > * { grid-column: 1; }
+  .adm-atk-row p { @apply m-0; }
+  .adm-atk-who { @apply flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5; }
+  .adm-atk-p { @apply flex min-w-0 items-center gap-2 font-heading text-mist-100; }
+  .adm-atk-p b { @apply min-w-0 border-b-2; border-color: var(--c); overflow-wrap: anywhere; }
+  .adm-atk-to { @apply shrink-0 whitespace-nowrap text-gold-300; }
+  .adm-atk-dmg { @apply mt-1!; }
+  .adm-atk-dmg b { @apply mr-0.5 font-heading text-[1.5rem] leading-none text-blood-300; }
+  .adm-atk-res { @apply text-mist-100 tabular-nums; }
+  .adm-atk-ask { @apply font-bold text-gold-200; }
+  .adm-atk-row > .adm-atk-btns { @apply grid grid-cols-2 gap-2; grid-column: 2; grid-row: 1 / span 4; }
+  .adm-atk-btns .btn { @apply min-h-11 whitespace-nowrap; }
   .tile-chg .chg-n { @apply overflow-hidden text-ellipsis whitespace-pre; min-width: 3.4em; flex: 0 1 auto; }
   .tile-tax { @apply whitespace-nowrap rounded-full border border-gold-700/70 px-2 py-0.5 font-heading font-bold tabular-nums text-gold-200; font-size: clamp(0.7rem, 3.4cqmin, 1.2rem); background: rgb(5 6 10 / 0.55); }
   .cmd.lethal { @apply border-blood-300; background: linear-gradient(180deg, var(--color-blood-500), var(--color-blood-700)); }
@@ -224,6 +254,79 @@
   .win-members .win-chip { font-size: clamp(1.3rem, 3.4vw, 3.2rem); }
   .win-av { @apply size-[1.3em] shrink-0 overflow-hidden rounded-full; box-shadow: 0 0 0 2px var(--color-abyss-950), 0 0 0 4px var(--color-gold-300); }
   .win-av svg { @apply block size-full; }
+  /* Recap: the winner moves to the top, the course of the game takes the rest. */
+  .recap { @apply hidden; }
+  .winner.has-recap {
+    background:
+      radial-gradient(70% 45% at 50% 0%, rgb(176 131 44 / 0.34), transparent 75%),
+      radial-gradient(50% 60% at 100% 100%, rgb(122 98 224 / 0.14), transparent 70%),
+      var(--color-abyss-950);
+  }
+  .has-recap .win-inner { @apply flex h-full w-full flex-col items-center px-[2.5vw] py-[2.5vh]; }
+  .has-recap .win-label { @apply mb-[1.2vh] text-[clamp(1.4rem,5.5vh,4rem)]; }
+  .has-recap .win-chip { font-size: clamp(1.1rem, 4.2vh, 3rem); }
+  .has-recap .win-members .win-chip { font-size: clamp(0.95rem, 3.2vh, 2.2rem); }
+  .has-recap .win-team { font-size: clamp(1rem, 3vh, 2.2rem); }
+  .has-recap .win-name { @apply gap-[0.8vh]; }
+  .has-recap .recap { @apply mt-[2.5vh] flex min-h-0 w-full flex-1 gap-[1.2vw] text-left text-mist-100; font-size: clamp(0.8rem, 2.2vh, 1.7rem); }
+
+  .rec-card { @apply flex min-h-0 min-w-0 flex-col p-[1em] plate; }
+  .rec-card h3 { @apply mb-[0.7em] uppercase leading-none tracking-[0.12em] text-gold-300 text-[0.72em]; }
+  .rec-av { @apply inline-block size-[2em] shrink-0 overflow-hidden rounded-full bg-abyss-950; box-shadow: 0 0 0 0.14em color-mix(in oklab, var(--c) 60%, white); }
+  .rec-av svg { @apply block size-full; }
+
+  /* life totals: axis labels sit in the padding around the plot */
+  .rec-course { @apply flex-1 pr-[2.6em] pb-[3.4em] pl-[3em]; }
+  .rec-course h3 { @apply mb-[2em] -ml-[2em]; }
+  .rec-plot { @apply relative min-h-0 flex-1; }
+  .rec-plot svg { @apply absolute inset-0 block size-full; }
+  .rec-plot > svg { @apply overflow-visible; }
+  .rec-mark svg { @apply static; }
+  .rec-grid { fill: none; stroke: rgb(255 240 200 / 0.1); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .rec-line { fill: none; stroke: color-mix(in oklab, var(--c) 60%, white); stroke-width: 0.16em; stroke-linejoin: round; opacity: 0.8; vector-effect: non-scaling-stroke; }
+  .rec-line.won { stroke-width: 0.3em; opacity: 1; }
+  .rec-area { fill: color-mix(in oklab, var(--c) 60%, white); opacity: 0.12; }
+  .rec-y, .rec-t { @apply absolute whitespace-nowrap leading-none tabular-nums text-mist-300 text-[0.8em]; }
+  .rec-y { @apply right-full mr-[0.8em] -translate-y-1/2; }
+  .rec-t { @apply top-full mt-[2em] -translate-x-1/2; }
+  .rec-dot { @apply absolute size-[0.6em] -translate-x-1/2 -translate-y-1/2 rounded-full; background: color-mix(in oklab, var(--c) 60%, white); }
+  .rec-mark { @apply absolute flex -translate-x-1/2 -translate-y-1/2; }
+  .rec-mark .rec-av + .rec-av { @apply -ml-[0.6em]; }
+  .rec-mark.won { @apply z-10 text-[1.35em]; }
+  .rec-mark.won .rec-av { box-shadow: 0 0 0 0.12em var(--color-gold-300), 0 0 1em rgb(224 189 98 / 0.6); }
+
+  .rec-side { @apply flex min-h-0 w-[36%] shrink-0 flex-col gap-[1.2vw]; }
+  .rec-stats { @apply flex shrink-0 gap-[1.2vw]; }
+  .rec-stats .rec-card { @apply flex-1; }
+  .rec-big { @apply whitespace-nowrap font-heading font-black leading-none text-mist-50 text-[1.9em]; }
+  .rec-hit > div { @apply flex flex-wrap items-center justify-between gap-[0.6em]; }
+  .rec-hit .rec-big { @apply text-blood-300; }
+  .rec-duel { @apply flex items-center gap-[0.45em]; }
+  .rec-duel i { @apply not-italic text-mist-300; }
+
+  .rec-ranks { @apply flex-1; }
+  .rec-ranks ol { @apply flex min-h-0 flex-1 flex-col; }
+  .rec-ranks li { @apply flex min-h-0 flex-1 items-center gap-[0.8em] px-[0.5em]; max-height: 5.6em; }
+  .rec-ranks li + li { border-top: 1px solid rgb(255 240 200 / 0.08); }
+  .rec-ranks li.won { @apply rounded-rune; background: linear-gradient(90deg, rgb(224 189 98 / 0.22), transparent); }
+  .rec-place { @apply w-[1.2em] shrink-0 text-center font-heading font-black text-mist-300 text-[1.2em]; }
+  .won .rec-place { @apply text-gold-300; }
+  .rec-who { @apply min-w-0 flex-1 leading-tight; }
+  .rec-who b { @apply block truncate text-mist-50 text-[1.05em]; }
+  .rec-who small { @apply block truncate text-mist-300 text-[0.82em]; }
+  .rec-time { @apply shrink-0 tabular-nums text-mist-300 text-[0.9em]; }
+  @media (max-aspect-ratio: 1/1) {
+    .has-recap .recap { @apply flex-col; font-size: clamp(0.7rem, 1.6vh, 1.5rem); }
+    .has-recap .win-chip { font-size: clamp(1rem, 5vw, 3rem); }
+    .rec-course { flex: 1 0 38%; }
+    .rec-side { @apply w-full shrink; }
+  }
+  /* the lines run in from the start of the game */
+  .winner.pop .rec-plot > svg { animation: rec-draw 1.8s ease-in-out both; }
+  .winner.pop :is(.rec-dot, .rec-mark) { animation: rec-show 0.4s 1.6s ease-out both; }
+  body.tv-app .winner.pop :is(.rec-plot > svg, .rec-dot, .rec-mark) { animation: none; }
+  @keyframes rec-draw { from { clip-path: inset(-5% 100% -5% 0); } to { clip-path: inset(-5% -5% -5% 0); } }
+  @keyframes rec-show { from { opacity: 0; } }
   .winner.pop .win-inner { animation: winner 0.9s ease-out; }
 
   .draw { @apply fixed inset-0 z-50 flex items-center justify-center; background: radial-gradient(ellipse at center, rgb(10 12 19 / 0.92), rgb(5 6 10 / 0.97)); }
@@ -271,7 +374,7 @@
   .adm-dice { @apply flex w-full flex-wrap items-center gap-2; }
   .adm-dice .dice-row { @apply flex gap-2; }
   .adm-dice .dice-btn { @apply rounded-full border border-gold-700 px-3 py-1.5 font-heading text-[0.9rem] text-gold-100; background: rgb(5 6 10 / 0.55); }
-  .adm-phase { @apply mt-1 mb-0 w-full italic; }
+  .adm-reset { @apply mt-1.5 flex w-full flex-wrap items-center gap-2.5 border-t border-gold-800/60 pt-3.5; }
   .adm-fields { @apply flex flex-col gap-3; }
   /* Label and control side by side; with too little room the control drops below the label. */
   .adm-field { @apply flex flex-wrap items-center gap-x-3 gap-y-1.5; }
@@ -342,6 +445,12 @@
 
   /* console info cards (only /admin) */
   .ci-card p { @apply my-1; }
+  body.mode-admin .ci-wrap { @apply mb-3 block; }
+  .ci-wrap > summary { @apply cursor-pointer pr-10 pb-2.5 text-mist-300; }
+  .ci-sum { @apply font-heading font-bold tracking-wide text-gold-300; }
+  .ci-sum-status { @apply ml-2 text-[0.95rem]; }
+  .ci-wrap[open] .ci-sum-status { display: none; }
+  .ap-edit { display: none; }
   .ci-join { @apply flex items-center gap-4; }
   .small-qr { @apply size-[110px] shrink-0 rounded-md p-1.5; background: var(--color-mist-50); box-shadow: 0 0 0 1px var(--color-gold-500), 0 0 18px rgb(224 189 98 / 0.2); }
   .dash-url { @apply font-mono text-[1.1rem] font-bold break-words text-gold-300; }
@@ -438,8 +547,8 @@
   .tile-av.off { box-shadow: 0 0 0 0.18rem var(--color-abyss-950), 0 0 0 0.4rem var(--color-blood-400), 0 0 1.2rem rgb(224 87 74 / 0.55); }
 
   /* ================================================================ modes: /dash (display only), /admin (console), / (both) */
-  .console-title, #fsBtn, .console-info, .ci-help { display: none; }
-  body.mode-dash #adminBtn, body.mode-dash #adminModal { display: none !important; }
+  .console-title, #fsBtn, .ci-wrap, .console-info, .ci-help { display: none; }
+  body.mode-dash #adminBtn { display: none !important; }
   body.mode-dash #fsBtn { display: inline-flex; transition: opacity 0.4s; }
   body.mode-dash.idle, body.mode-dash.idle * { cursor: none !important; }
   body.mode-dash.idle #fsBtn { opacity: 0; }
@@ -448,7 +557,6 @@
   body.mode-admin main, body.mode-admin #draw, body.mode-admin #rollOv, body.mode-admin #winner, body.mode-admin #adminBtn { display: none !important; }
   body.mode-admin .console-title { @apply block font-heading text-[0.85rem] font-bold uppercase tracking-[0.18em] text-mist-500; }
   body.mode-admin #adminModal { position: static; background: none; backdrop-filter: none; padding: 1.5rem 2vw 3rem; overflow: visible; }
-  body.mode-admin #adminModal .close { display: none; }
   body.mode-admin .modal-box { width: min(1100px, 100%); }
   body.mode-admin .console-info { @apply mb-2 grid gap-4; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
 }
@@ -470,7 +578,21 @@
   .modal-box h2 { @apply text-[1.4rem]; }
   .adm-head { @apply pr-0; }
   .ci-join { @apply flex-col items-start; }
+  /* a player at a glance: name and life; colour, avatar and team open with Edit */
+  .ap-edit { display: inline-flex; }
+  .ap:not(.editing) .ap-who select { display: none; }
+  .ap-who select { @apply grow; }
+  .ap-life { @apply w-full; }
+  .ap-life .mini { @apply min-h-11 flex-1; }
+  .ap-fields { display: contents; } /* the row with life and buttons uses the full width below the ✕ */
+  .ap-kick { grid-column: 2; grid-row: 1; }
+  .ap-play { grid-column: 1 / -1; }
+  .ap-play > .mini { @apply min-h-11 flex-[1_1_40%] px-1.5; }
+  .ap-play > .wide { flex-basis: 100%; }
+  .adm-reset > button { @apply w-full; }
   .adm-card, .ci-card, .turn-panel { @apply px-3; }
+  .adm-atk-row { grid-template-columns: minmax(0, 1fr); }
+  .adm-atk-row > .adm-atk-btns { @apply mt-2 grid-cols-1; grid-column: 1; grid-row: auto; }
 }
 
 /* ================================================================ animations */

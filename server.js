@@ -12,10 +12,10 @@
 
 const http = require('http');
 const { spawn } = require('child_process');
-const { PORT, ENV_PIN, PIN_FILE, PUBLIC_URL, IN_CONTAINER, OPEN_BROWSER } = require('./server/config');
+const { PORT, ENV_PIN, PIN_FILE, IN_CONTAINER, OPEN_BROWSER } = require('./server/config');
 const { store, flushSave } = require('./server/state');
 const { pinStored } = require('./server/pin');
-const { lanAddress } = require('./server/network');
+const { lanAddress, ownAddress, pinFromEnvOnly } = require('./server/network');
 const { logEvent } = require('./server/log');
 const { restartMdns, mdnsGoodbye } = require('./server/mdns');
 const { createApp } = require('./server/http');
@@ -51,7 +51,7 @@ server.listen(PORT, () => {
     console.log(`Saved session found (${r.players.length} player${r.players.length === 1 ? '' : 's'}, ${r.phase === 'running' ? 'game in progress' : 'lobby'}).`);
     console.log('  → Choose in the game master console: restore it or start a new session.');
   }
-  const base = PUBLIC_URL ? PUBLIC_URL.replace(/\/+$/, '') : `http://${IN_CONTAINER ? '<server address>' : lanAddress()}:${PORT}`;
+  const base = ownAddress() || `http://${IN_CONTAINER ? '<server address>' : lanAddress()}:${PORT}`;
   console.log('VibeLife is running.');
   console.log(`  Game master (laptop):  ${IN_CONTAINER ? base : `http://localhost:${PORT}`}/admin`);
   console.log(`  Dashboard (display):   ${base}/dash`);
@@ -60,6 +60,7 @@ server.listen(PORT, () => {
   if (ENV_PIN) console.log('  Admin PIN:             from the environment variable ADMIN_PIN');
   else if (pinStored()) console.log(`  Admin PIN:             set (forgot it? delete ${PIN_FILE} and restart)`);
   else if (IN_CONTAINER) console.log('  Admin PIN:             none – set the environment variable ADMIN_PIN or INITIAL_PIN (it cannot be set in the console here)');
+  else if (pinFromEnvOnly()) console.log('  Admin PIN:             none – with an own https address set the environment variable INITIAL_PIN or ADMIN_PIN');
   else console.log('  Admin PIN:             none yet – set it when you first open the game master console on this computer');
   restartMdns();
   if (OPEN_BROWSER && openBrowser(`http://localhost:${PORT}/admin`)) {

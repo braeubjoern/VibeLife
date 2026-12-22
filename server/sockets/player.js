@@ -3,7 +3,7 @@
 
 const crypto = require('crypto');
 const { MAX_PLAYERS, COLOR_IDS, AVATAR_IDS } = require('../config');
-const { store, findPlayer, cleanName, colorTaken, avatarTaken, syncSeats } = require('../state');
+const { store, findPlayer, cleanName, colorTaken, avatarTaken, syncSeats, newPlayer } = require('../state');
 const game = require('../game');
 const recent = require('../recent');
 const { sockets, redeemClaim } = require('../clients');
@@ -64,20 +64,7 @@ module.exports = ({ io, socket, on, ack, currentPlayer, removePlayer }) => {
     const avatar = data && data.avatar;
     if (!AVATAR_IDS.has(avatar)) return ack(cb, { error: 'err.avatar' });
     if (avatarTaken(avatar)) return ack(cb, { error: 'err.avatarTaken' });
-    const p = {
-      id: crypto.randomUUID().slice(0, 8),
-      token: crypto.randomUUID(),
-      name,
-      color,
-      avatar,
-      team: null,
-      partner: false,
-      life: state.settings.startingLife,
-      cmd: {},
-      poison: 0,
-      tax: [0, 0],
-      counters: [],
-    };
+    const p = newPlayer({ name, color, avatar, life: state.settings.startingLife });
     state.players.push(p);
     syncSeats();
     sockets.set(socket.id, p.id);
@@ -159,6 +146,70 @@ module.exports = ({ io, socket, on, ack, currentPlayer, removePlayer }) => {
     const delta = Number(data && data.delta);
     if (!running(p) || ![-1, 1].includes(delta)) return ack(cb, { error: 'err.notPossible' });
     game.changeCounter(p, data.id, delta, p.id);
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  // Each opponent loses n life; gain: 'none', 'once' (n) or 'sum' (what they lost together).
+  on('player:drain', (data, cb) => {
+    const p = currentPlayer();
+    const err = p ? game.drain(p, data && data.n, data && data.gain) : 'err.notPossible';
+    if (err) return ack(cb, { error: err });
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  // on = give up, off = take it back.
+  on('player:concede', (data, cb) => {
+    const p = currentPlayer();
+    const err = p ? game.concede(p, !!(data && data.on)) : 'err.notPossible';
+    if (err) return ack(cb, { error: err });
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  // Direct attack: send damage (part of it commander damage) to an opponent; the opponent answers with a block.
+  on('player:attack', (data, cb) => {
+    const p = currentPlayer();
+    const d = data || {};
+    const err = p ? game.attack(p.id, d.to, d.dmg, d.cmd === undefined ? 0 : d.cmd, d.slot === undefined ? 1 : d.slot) : 'err.notPossible';
+    if (err) return ack(cb, { error: err });
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  on('player:attackWithdraw', (data, cb) => {
+    const p = currentPlayer();
+    const at = p && store.state.attacks.find((x) => x.id === (data && data.id));
+    if (!at || at.from !== p.id) return ack(cb, { error: 'err.notPossible' });
+    game.withdrawAttack(at.id);
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  // The defender asks to cancel; the attacker accepts with player:attackWithdraw or declines here.
+  on('player:attackCancel', (data, cb) => {
+    const p = currentPlayer();
+    const err = p ? game.askCancelAttack(data && data.id, p.id) : 'err.notPossible';
+    if (err) return ack(cb, { error: err });
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  on('player:attackKeep', (data, cb) => {
+    const p = currentPlayer();
+    const err = p ? game.keepAttack(data && data.id, p.id) : 'err.notPossible';
+    if (err) return ack(cb, { error: err });
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  on('player:block', (data, cb) => {
+    const p = currentPlayer();
+    const d = data || {};
+    const at = p && store.state.attacks.find((x) => x.id === d.id);
+    const err = at && at.to === p.id ? game.answerAttack(at.id, d.block, d.blockCmd, p.id) : 'err.notPossible';
+    if (err) return ack(cb, { error: err });
     ack(cb, { ok: true });
     broadcast();
   });

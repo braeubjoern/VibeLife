@@ -9,7 +9,8 @@ computer is needed. Players keep using their phones as usual.
 
 ## Download
 
-`VibeLife-<version>-android-tv.apk` is attached to every release on the **Releases** page.
+`VibeLife-<version>-android-tv.apk` is attached to every release on the
+[Releases](https://github.com/braeubjoern/VibeLife/releases/latest) page.
 
 ## Install (sideload)
 
@@ -41,9 +42,11 @@ Updating works the same way; `-r` keeps the app's settings.
 - On start the app searches the network and lists every VibeLife server it finds
   (name, address, version). Choose one with the remote.
 - **Enter address** connects by hand, e.g. `192.168.1.20` or `vibelife.local:3000`
-  (port 3000 if left out). The TV's own keyboard opens for it; the field starts with the TV's
-  own network, e.g. `192.168.1.`, so usually only the last number is missing.
-  **Back** closes the keyboard, a second **Back** the entry.
+  (port 3000 if left out). For an [own address with HTTPS](setup.md#https-with-your-own-domain) type
+  `https://` in front, and the TV must trust the certificate.
+- The TV's own keyboard opens for the address. The field starts with the TV's own network, e.g.
+  `192.168.1.`, so usually only the last number is missing. **Back** closes the keyboard, a second
+  **Back** the entry.
 - The app always starts with this choice; nothing opens or starts by itself. The last server is
   remembered and selected, so **OK** opens it.
 - **Back** on the remote returns from the dashboard to the server list.
@@ -81,7 +84,7 @@ A server on another port or in another subnet can always be entered by hand.
 
 ## Build
 
-Needs JDK 17+, Node.js 20+ with npm, the Android SDK (`ANDROID_HOME`) with platform 36 and build
+Needs JDK 17+, Node.js 22+ with npm, the Android SDK (`ANDROID_HOME`) with platform 36 and build
 tools, and Node.js for Android (below).
 
 ```bash

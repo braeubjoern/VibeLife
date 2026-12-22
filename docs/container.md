@@ -13,6 +13,7 @@ docker compose up -d
 ```
 
 `compose.yaml` pulls the published image and keeps the game state in the volume `vibelife-data`.
+The container runs without root, with a read-only file system and without extra rights.
 In a clone of the repository it can also build the image itself (`docker compose up -d --build`).
 
 Then open `http://<server address>:3000/admin`.
@@ -30,14 +31,18 @@ docker run -d --name vibelife --restart unless-stopped -p 3000:3000 \
 |----------|------|
 | `ADMIN_PIN` | **Required.** In a container the PIN cannot be set in the console (only "on the server itself" is allowed, and the container sees every browser as remote). `compose.yaml` refuses to start without it. Alternative: `INITIAL_PIN` sets only the first PIN, which can then be changed in the console (remove the `ADMIN_PIN` line from `compose.yaml`). |
 | `PUBLIC_URL` | Address in QR codes and links, e.g. `http://192.168.1.20:3000`. Without it the address the console was opened with is used, so open the console via the server address, not `localhost`. |
-| `ALLOWED_HOSTS` | More host names, see [setup.md](setup.md#settings). |
+| `ALLOWED_HOSTS` | More host names, see [setup.md](setup.md#settings). An own domain such as `game.example.net` is also used in QR codes and links, with https. The console can set it as well (see [HTTPS](setup.md#https-with-your-own-domain)). |
+| `TRUSTED_PROXIES` | Only for several reverse proxies in a row (see [HTTPS](setup.md#without-the-console)). |
 | `PORT` | Port inside the container (default `3000`); change the published port in `ports:` instead. |
 | `GAMEMODES_DIR` | Own game modes: mount a folder (e.g. `./gamemodes:/gamemodes:ro`) and set `GAMEMODES_DIR=/gamemodes`. Without it the modes in the image are used. |
 | `MDNS_NAME` | Local name `http://<name>.local:3000` (see [setup.md](setup.md#local-name-vibelifelocal)). Off in a container by default (`0` in the Dockerfile): it only works with host networking, see below. A name set in the console wins. |
 
-The image contains only the dependency files the server uses (see development.md). Game state and
-PIN data are stored in the volume at `/data`. The container runs as user `node`
-(uid 1000), saves the state immediately on `docker stop` and offers a health check at `/healthz`.
+To set one of them, add it under `environment:` in `compose.yaml` and run `docker compose up -d` again.
+
+The image contains only the dependency files the server uses (see
+[development.md](development.md#shipped-files-and-licenses)). Game state and PIN data are stored in the
+volume at `/data`. The container runs as user `node` (uid 1000), saves the state immediately on
+`docker stop` and offers a health check at `/healthz`.
 
 ## Local name (`vibelife.local`)
 

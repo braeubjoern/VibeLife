@@ -8,7 +8,7 @@ Native app with the complete server; no Node.js needed. Built with [Electrobun](
 
 ## Download and start
 
-Packages are under **Releases** on GitHub.
+Packages are under [Releases](https://github.com/braeubjoern/VibeLife/releases/latest) on GitHub.
 
 | System | File | Start |
 |--------|------|-------|
@@ -46,7 +46,7 @@ Forgot the PIN: tray → **Open data folder**, delete `admin.json`, restart.
 
 ## Build
 
-Needs Node.js 20+ and [Hutch](https://docs.electrobun.dev/electrobun/guides/hutch/)
+Needs Node.js 22+ and [Hutch](https://docs.electrobun.dev/electrobun/guides/hutch/)
 (`curl -fsSL https://hutch.blackboard.sh/hutch/install.sh | sh`). Linux also needs `zstd`,
 `patchelf`, [appimagetool](https://github.com/AppImage/appimagetool) and the WebKitGTK 4.1 / GTK 3 /
 Ayatana AppIndicator development packages.

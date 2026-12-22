@@ -1,6 +1,7 @@
-// The 200 player avatars. Each one is an animal with a thing ("Umbrella Parrot" / "Papagei unter
-// Regenschirm"), drawn by lot from the name lists, and each is also a player name, so a suggested
-// name comes with its own avatar. Every animal and every thing is drawn once; a thing is put where
+// The 300 player avatars: 200 animals with a thing ("Umbrella Parrot" / "Papagei unter Regenschirm")
+// and 100 animals in a fantasy class ("Necromancer Cow" / "Nekromanten-Kuh"), drawn by lot from the
+// name lists. Each is also a player name, so a suggested name comes with its own avatar. Each one also
+// has a hurt picture (bandage, black eye, dizzy stars) for players below 30 % of their starting life. Every animal and every thing is drawn once; a thing is put where
 // the animal uses it (eaten, played, worn, ridden, swept with …), and the thing also sets the mood
 // of the face (sly, smug, grumpy, wary, sleepy).
 // Each avatar renders in two styles: painted (colour, ink lines, hatching and a gold rim light in
@@ -502,6 +503,76 @@
       shapes: [P('M8 100 Q4 70 22 62 L30 82 L36 66 L42 84 L48 66 L54 82 L62 62 Q80 70 76 100 Z', 'dark'), ...PP('M28 36 Q14 34 12 20 Q20 28 30 30 Z', 'accent'),
         E(42, 50, 16, 18), P('M26 44 Q24 30 34 32 Q38 26 42 30 Q46 26 50 32 Q60 30 58 44 Q50 38 42 42 Q34 38 26 44 Z', 'dark'),
         ...PP('M26 44 Q20 60 24 74 Q30 64 30 50 Z', 'dark'), E(42, 62, 10, 7, 'light'), ...CC(38, 62, 1.5, 'nose'), ...eyes(49, 6.5, 2.3), L('M38 67 Q42 69 46 67')] },
+    { id: 'mosquito', pal: { main: '#8a8070', light: '#d8d0c0', dark: '#4a4238', accent: '#cfe6f0' }, paw: 'bug',
+      head: [42, 48, 15, 14], top: [42, 35], neck: 66, mouth: [30, 60],
+      shapes: [...PP('M32 76 Q8 58 3 70 Q8 84 32 82 Z', 'accent'), L('M30 80 L14 72 L8 84 M54 80 L70 72 L76 84'), E(42, 86, 14, 18),
+        L('M30 82 Q42 86 54 82 M29 90 Q42 94 55 90 M32 97 Q42 100 52 97'), L('M37 36 Q30 22 24 18 M47 36 Q54 22 60 18'), C(24, 18, 2, 'dark'), C(60, 18, 2, 'dark'),
+        E(42, 48, 15, 14), P('M36 55 L15 70 L14 68.6 L34 53 Z', 'dark'), ...bigEyes(46, 7, 4.6), ...blush(54, 10)] },
+    { id: 'cat', pal: { main: '#e0a060', light: '#f8e6cc', dark: '#a8683a', accent: '#f0a3ae' },
+      head: [42, 47, 20, 18], top: [42, 30], neck: 70, mouth: [42, 60],
+      shapes: [BODY(), ...PP('M26 36 L22 14 L38 28 Z'), ...PP('M27 32 L25 19 L34 28 Z', 'accent'), E(42, 47, 20, 18), P('M39 30 L42 38 L45 30 Z', 'dark'),
+        ...PP('M22 44 L29 45 L22 47 Z', 'dark'), E(42, 57, 9, 6, 'light'), ...eyes(45, 8, 2.8), P('M40 53 L44 53 L42 55.5 Z', 'nose'),
+        L('M42 55.5 L42 57.5 M38 59 Q40.5 60.5 42 57.5 Q43.5 60.5 46 59'), whiskers] },
+    { id: 'dog', pal: { main: '#c89a64', light: '#f2e2c8', dark: '#6a4a2e', accent: '#e8707a' },
+      head: [42, 46, 19, 18], top: [42, 28], neck: 69, mouth: [42, 61],
+      shapes: [BODY(), E(42, 46, 19, 18), ...PP('M25 32 Q12 36 15 60 Q24 58 28 44 Z', 'dark'), P('M46 30 Q56 30 58 40 Q52 44 46 38 Z', 'light'), E(42, 57, 11, 8, 'light'),
+        ...eyes(44, 8, 2.8), E(42, 53, 4.5, 3.2, 'nose'), L('M42 56 L42 59 M37 60 Q42 63 47 60'), P('M40 61 Q42 68 45 61 Z', 'accent')] },
+    { id: 'fox', pal: { main: '#e07a3a', light: '#fbf3e6', dark: '#3a2a22', accent: '#f6c8a8' },
+      head: [42, 46, 20, 18], top: [42, 30], neck: 70, mouth: [42, 63],
+      shapes: [BODY(), P('M30 80 Q42 74 54 80 L48 100 L36 100 Z', 'light'), ...PP('M27 36 L20 12 L38 28 Z'), ...PP('M27 32 L23 18 L34 28 Z', 'dark'),
+        P('M21 44 Q24 30 42 30 Q60 30 63 44 Q58 56 42 67 Q26 56 21 44 Z'), P('M23 48 Q34 50 42 67 Q30 61 23 48 Z', 'light'), P('M61 48 Q50 50 42 67 Q54 61 61 48 Z', 'light'),
+        ...eyes(44, 8, 2.6), E(42, 64, 3, 2.4, 'nose')] },
+    { id: 'rabbit', pal: { main: '#d8ccc4', light: '#fbf6f2', dark: '#a8988c', accent: '#f0a3ae' },
+      head: [42, 48, 18, 17], top: [42, 31], neck: 69, mouth: [42, 60],
+      shapes: [BODY(), ...PP('M33 33 Q25 4 31 1 Q40 5 39 31 Z'), ...PP('M34 31 Q29 9 32 7 Q37 11 37 30 Z', 'accent'), E(42, 48, 18, 17), E(42, 57, 8, 6, 'light'),
+        ...eyes(46, 7, 2.7), P('M40.5 54 L43.5 54 L42 56 Z', 'nose'), L('M42 56 L42 58 M39 59 Q42 61 45 59'), P('M40 59.5 L40 63 L44 63 L44 59.5 Z', 'white'), ...blush(54, 12)] },
+    { id: 'mouse', pal: { main: '#a8a8b0', light: '#e8e8ee', dark: '#6a6a74', accent: '#f0a3ae' },
+      head: [42, 48, 18, 17], top: [42, 31], neck: 69, mouth: [42, 60],
+      shapes: [BODY(), ...CC(23, 32, 10), ...CC(23, 32, 6, 'accent'), E(42, 48, 18, 17), E(42, 58, 7, 5, 'light'), ...eyes(46, 7, 2.8), C(42, 55, 2.6, 'nose'),
+        whiskers, ...blush(54, 12)] },
+    { id: 'lion', pal: { main: '#e0aa50', light: '#f6dca0', dark: '#a8642a', accent: '#c9783a' },
+      head: [42, 47, 19, 18], top: [42, 27], neck: 72, mouth: [42, 60],
+      shapes: [BODY(), P(star(42, 47, 30, 23, 14), 'accent'), ...CC(27, 31, 5), E(42, 47, 19, 18), E(42, 57, 10, 7, 'light'), ...eyes(44, 8, 2.8),
+        P('M38.5 52 L45.5 52 L42 56 Z', 'nose'), L('M42 56 L42 58 M37 59 Q42 62 47 59')] },
+    { id: 'tiger', pal: { main: '#e8843a', light: '#fbf3e6', dark: '#2a1e1a', accent: '#f6c8a8' },
+      head: [42, 47, 20, 18], top: [42, 29], neck: 70, mouth: [42, 60],
+      shapes: [BODY(), P('M22 80 L30 84 L24 88 Z', 'dark'), P('M62 80 L54 84 L60 88 Z', 'dark'), ...CC(25, 31, 6), ...CC(25, 31, 3, 'light'), E(42, 47, 20, 18),
+        E(42, 57, 11, 7.5, 'light'), P('M42 29 L39 37 L42 35 L45 37 Z', 'dark'), ...PP('M22 42 L31 44 L22 46 Z', 'dark'), ...PP('M23 50 L31 50 L24 53 Z', 'dark'),
+        ...PP('M33 31 L35 37 L37 31 Z', 'dark'), ...eyes(44, 8, 2.8), P('M39 52 L45 52 L42 55.5 Z', 'nose'), L('M42 55.5 L42 58 M37 59 Q42 62 47 59'), whiskers] },
+    { id: 'horse', pal: { main: '#8a5a3a', light: '#d8b08a', dark: '#3a2418', accent: '#f0d8c0' }, paw: 'hoof',
+      head: [42, 47, 12, 21], top: [42, 27], neck: 76, mouth: [42, 66],
+      shapes: [NECKBODY(), P('M40 24 Q28 30 27 54 Q33 42 40 37 Z', 'dark'), ...PP('M32 31 L28 15 L38 26 Z'), P('M30 40 Q30 26 42 26 Q54 26 54 40 L52 58 Q52 71 42 71 Q32 71 32 58 Z'),
+        P('M39 27 L42 40 L45 27 Z', 'accent'), E(42, 62, 10, 8, 'light'), ...CC(38, 63, 1.6, 'nose'), L('M38 67 Q42 69 46 67'), ...eyes(42, 9, 2.6)] },
+    { id: 'goat', pal: { main: '#e8e2d6', light: '#fbf8f2', dark: '#7a6a5a', accent: '#c9b48a' },
+      head: [42, 46, 13, 18], top: [42, 30], neck: 72, mouth: [42, 61],
+      shapes: [BODY(), T('M35 32 Q29 18 19 17', 'accent'), T('M49 32 Q55 18 65 17', 'accent'), ...PP('M28 40 Q14 40 12 46 Q20 48 30 45 Z'),
+        P('M30 40 Q30 28 42 28 Q54 28 54 40 L50 58 Q42 66 34 58 Z'), P('M38 62 L42 75 L46 62 Z', 'light'), ...eyes(43, 8, 2.6), ...CC(39, 55, 1.4, 'nose'), L('M38 59 Q42 61 46 59')] },
+    { id: 'penguin', pal: { main: '#2a2e38', light: '#f6f2ea', dark: '#1a1d24', accent: '#f2a83a' }, paw: 'wing', pawRole: 'main',
+      head: [42, 46, 20, 19], top: [42, 27], neck: 66, mouth: [42, 55],
+      shapes: [P('M10 100 Q8 64 42 62 Q76 64 74 100 Z'), P('M22 100 Q24 74 42 72 Q60 74 62 100 Z', 'light'), E(42, 46, 20, 19),
+        P('M28 50 Q28 36 37 38 Q42 44 47 38 Q56 36 56 50 Q54 60 42 62 Q30 60 28 50 Z', 'light'), ...eyes(46, 7, 2.6), P('M37 52 L47 52 L42 58 Z', 'accent'), ...blush(55, 11)] },
+    { id: 'shark', pal: { main: '#7a8a9a', light: '#e6ecf0', dark: '#4a5a6a', accent: '#f0a3ae' }, paw: 'fin',
+      head: [42, 48, 22, 19], top: [42, 31], neck: 70, mouth: [42, 60],
+      shapes: [BODY(), P('M35 31 Q44 6 55 5 Q50 18 52 31 Z', 'dark'), E(42, 48, 22, 19), P('M22 54 Q42 70 62 54 Q58 65 42 67 Q26 65 22 54 Z', 'light'),
+        L('M30 57 Q42 64 54 57'), P('M32 58 L34 62 L36 59 L38 63 L40 60 L42 64 L44 60 L46 63 L48 59 L50 62 L52 58 Q42 63 32 58 Z', 'white'), ...eyes(44, 9, 2.4),
+        L('M24 45 L20 43 M24 49 L20 49 M60 45 L64 43')] },
+    { id: 'elephant', pal: { main: '#9aa0ac', light: '#c8ccd6', dark: '#6a707c', accent: '#f0b8c0' },
+      head: [42, 46, 18, 18], top: [42, 28], neck: 70, mouth: [36, 62],
+      shapes: [BODY(), ...PP('M25 34 Q3 29 3 50 Q5 65 25 58 Z'), ...PP('M24 38 Q9 35 9 50 Q11 60 24 55 Z', 'accent'), E(42, 46, 18, 18),
+        P('M36 52 Q35 70 29 76 Q27 81 32 80 Q43 76 47 52 Z'), L('M37 60 L45 60 M35 66 L42 67 M33 72 L38 73'), P('M34 57 Q30 65 25 65 Q30 61 33 56 Z', 'white'),
+        P('M50 57 Q54 65 59 65 Q54 61 51 56 Z', 'white'), ...eyes(43, 8, 2.6)] },
+    { id: 'monkey', pal: { main: '#8a5a3a', light: '#e8c8a0', dark: '#5a3a22', accent: '#e8a08a' },
+      head: [42, 46, 19, 18], top: [42, 28], neck: 69, mouth: [42, 59],
+      shapes: [BODY(), ...CC(21, 46, 6.5), ...CC(21, 46, 3.6, 'accent'), E(42, 46, 19, 18), P('M28 48 Q28 36 36 38 Q42 42 48 38 Q56 36 56 48 Q56 62 42 64 Q28 62 28 48 Z', 'light'),
+        ...eyes(46, 6.5, 2.6), ...CC(40, 54, 1.2, 'nose'), L('M36 58 Q42 62 48 58')] },
+    { id: 'eagle', pal: { main: '#6a4a2e', light: '#f6f2ea', dark: '#3a2a1a', accent: '#f2b83a' }, paw: 'wing', pawRole: 'main',
+      head: [42, 46, 19, 18], top: [42, 28], neck: 68, mouth: [44, 58],
+      shapes: [BODY(), P('M20 76 Q42 66 64 76 L60 80 Q42 72 24 80 Z', 'light'), E(42, 46, 19, 18, 'light'), P('M33 52 Q42 45 54 50 Q52 63 40 65 Q43 58 33 52 Z', 'accent'),
+        L('M40 58 Q46 58 52 54'), ...eyes(45, 8, 2.6), L('M27 39 L38 43 M57 39 L46 43')] },
+    { id: 'boar', pal: { main: '#7a5a4a', light: '#c8a08a', dark: '#4a3228', accent: '#efe6d6' }, paw: 'hoof',
+      head: [42, 46, 20, 18], top: [42, 29], neck: 70, mouth: [42, 62],
+      shapes: [BODY(), ...PP('M28 35 L21 19 L37 30 Z'), P('M33 29 L35 22 L38 28 L40 20 L42 28 L44 20 L46 28 L49 22 L51 29 Z', 'dark'), E(42, 46, 20, 18),
+        E(42, 57, 10, 7, 'light'), ...CC(38.5, 57, 2, 'nose'), ...PP('M33 61 Q28 55 29 50 Q32 56 35 59 Z', 'accent'), ...eyes(44, 8, 2.4)] },
   );
 
   // ---------- things
@@ -754,6 +825,278 @@
       s: () => [bar(2, 78, 20, 84, 3, 'accent'), P('M14 76 L78 76 L70 94 L22 94 Z'), P('M12 74 L80 74 L80 78 L12 78 Z', 'light'), L('M24 80 L68 80'),
         bar(30, 94, 26, 100, 2.5, 'dark'), C(74, 94, 7, 'dark'), C(74, 94, 2.6, 'light')] },
   );
+
+  // ---------- fantasy classes
+  // A class dresses the animal and gives it something to do. Parts: top (on the head like a hat, 0/0 =
+  // top of the head, h = its height), neck (0/0 = centre of the neck), face (on the eyes: mask, patch,
+  // glasses), body (robe or armour, only on animals with the plain body) and gear(anchors), which returns
+  // { under, over, paws } in picture coordinates. Gear stays out of the face: things are held at the
+  // sides, in front of the body below the chin, or above the head; both paws are drawn where they hold.
+  // Name: "Necromancer Cow" / "Nekromanten-Kuh". pals: colour variants, picked by the avatar's id.
+  const put = (x, y, deg, s, shapes) => G(`translate(${x} ${y})${deg ? ` rotate(${deg})` : ''}${s !== 1 ? ` scale(${s})` : ''}`, shapes);
+  const leaf = (x, y, r = 'main', deg = 0) => G(`rotate(${deg} ${x} ${y})`, [P(`M${x - 5} ${y} Q${x} ${y - 4} ${x + 5} ${y} Q${x} ${y + 4} ${x - 5} ${y} Z`, r)]);
+  const ROBE = (r = 'main') => P('M12 100 Q14 76 42 71 Q70 76 72 100 Z', r);
+  const LP = [14, 84]; // the left paw at rest; HAND is the right one
+  // Held things, drawn with the grip at 0/0 and pointing up.
+  const SWORD = (n = 46) => [P(`M-3 -8 L-3 -${n} L0 -${n + 6} L3 -${n} L3 -8 Z`, 'light'), L(`M0 -11 L0 -${n}`), bar(-9, -7, 9, -7, 3.4, 'dark'), bar(0, -5, 0, 6, 3, 'x1'), C(0, 8, 2.6, 'accent')];
+  const ROUND_SHIELD = (r) => [C(0, 0, r, 'dark'), C(0, 0, r - 3, 'x1'), L(`M${-r * 0.45} ${-r * 0.82} L${-r * 0.45} ${r * 0.82} M${r * 0.45} ${-r * 0.82} L${r * 0.45} ${r * 0.82} M0 ${3 - r} L0 ${r - 3}`),
+    C(0, 0, r * 0.3, 'light'), C(0, 1 - r * 0.62, 1, 'light'), C(0, r * 0.62 - 1, 1, 'light'), C(1 - r * 0.62, 0, 1, 'light'), C(r * 0.62 - 1, 0, 1, 'light')];
+  const KITE = () => [P('M-17 -21 L17 -21 Q17 6 0 24 Q-17 6 -17 -21 Z', 'accent'), P('M-17 -8 L0 3 L17 -8 L17 -1 L0 10 L-17 -1 Z', 'light')];
+  const AXE = (n, k = 1) => [bar(0, 6, 0, -n, 3.4, 'x1'), L(`M-2 ${-n * 0.45} L2 ${-n * 0.45 + 2} M-2 ${-n * 0.5} L2 ${-n * 0.5 + 2}`),
+    P(`M0 ${-n + 6} Q${16 * k} ${-n - 8 * k} ${20 * k} ${-n + 14 * k} Q${12 * k} ${-n + 9 * k} 0 ${-n + 14 * k} Z`, 'light'),
+    P(`M0 ${-n + 6} Q${-16 * k} ${-n - 8 * k} ${-20 * k} ${-n + 14 * k} Q${-12 * k} ${-n + 9 * k} 0 ${-n + 14 * k} Z`, 'light')];
+  const FLASK = (r = 'accent') => [P('M-3 -24 L3 -24 L3 -15 Q11 -12 11 -3 Q11 7 0 7 Q-11 7 -11 -3 Q-11 -12 -3 -15 Z', 'white'), P('M-10 -2 Q0 1 10 -2 Q10 7 0 7 Q-10 7 -10 -2 Z', r),
+    E(0, -25, 4, 1.6, 'dark'), E(-4, -6, 1.6, 2.4, 'white')];
+  const FLAME = (s = 1) => [P(`M${-8 * s} 0 Q${-10 * s} ${-12 * s} ${-2 * s} ${-20 * s} Q${-2 * s} ${-12 * s} ${4 * s} ${-12 * s} Q${2 * s} ${-20 * s} ${10 * s} ${-26 * s} Q${8 * s} ${-16 * s} ${13 * s} ${-10 * s} Q${16 * s} ${2 * s} ${3 * s} ${4 * s} Q${-6 * s} ${4 * s} ${-8 * s} 0 Z`, 'accent'),
+    P(`M${-3 * s} ${-2 * s} Q${-4 * s} ${-8 * s} ${1 * s} ${-12 * s} Q${2 * s} ${-7 * s} ${5 * s} ${-6 * s} Q${6 * s} ${-10 * s} ${9 * s} ${-12 * s} Q${10 * s} ${-4 * s} ${8 * s} 0 Q${2 * s} ${3 * s} ${-3 * s} ${-2 * s} Z`, 'light')];
+  const sparkle = (x, y, k = 1, r = 'light') => P(`M${x} ${y - 4 * k} l${k} ${3 * k} l${3 * k} ${k} l${-3 * k} ${k} l${-k} ${3 * k} l${-k} ${-3 * k} l${-3 * k} ${-k} l${3 * k} ${-k} Z`, r);
+  const heart = (x, y, k = 1, r = 'accent') => P(`M${x} ${y + 4 * k} Q${x - 7 * k} ${y - 1 * k} ${x - 3.5 * k} ${y - 4 * k} Q${x - 1 * k} ${y - 5 * k} ${x} ${y - 2 * k} Q${x + 1 * k} ${y - 5 * k} ${x + 3.5 * k} ${y - 4 * k} Q${x + 7 * k} ${y - 1 * k} ${x} ${y + 4 * k} Z`, r);
+  // On the eyes: a mask band with the eyes looking through, an eye patch, round glasses.
+  const MASK = (an) => {
+    const e = an.eyes;
+    if (e.length < 2) return [];
+    const x0 = Math.min(...e.map((q) => q.cx - q.rx)) - 4, x1 = Math.max(...e.map((q) => q.cx + q.rx)) + 4;
+    const y = e.reduce((s, q) => s + q.cy, 0) / e.length, r = Math.max(...e.map((q) => q.ry)) + 2.6;
+    return [P(`M${f2(x0)} ${f2(y - r)} Q${f2((x0 + x1) / 2)} ${f2(y - r - 2)} ${f2(x1)} ${f2(y - r)} L${f2(x1 + 2)} ${f2(y + r - 1)} Q${f2((x0 + x1) / 2)} ${f2(y + r - 3)} ${f2(x0 - 2)} ${f2(y + r - 1)} Z`, 'dark'),
+      ...e.flatMap((q) => [E(q.cx, q.cy, q.rx, q.ry, 'white'), C(q.cx + q.rx * 0.15, q.cy, Math.min(q.rx, q.ry) * 0.55, 'eye')])];
+  };
+  const PATCH = (an) => {
+    const q = an.eyes.filter((e) => e.cx < an.head[0]).sort((a, b) => a.cx - b.cx)[0] || an.eyes[0];
+    if (!q) return [];
+    const [hx, hy, rx, ry] = an.head;
+    return [L(`M${f2(q.cx - 2)} ${f2(q.cy - q.ry - 1)} L${f2(hx + rx * 0.7)} ${f2(hy - ry * 0.7)} M${f2(q.cx - q.rx)} ${f2(q.cy)} L${f2(hx - rx)} ${f2(q.cy - 2)}`),
+      E(q.cx, q.cy, f2(q.rx + 2.2), f2(q.ry + 2.2), 'dark')];
+  };
+  const GLASSES = (an) => {
+    const e = an.eyes;
+    if (e.length < 2) return [];
+    const [a, b] = e.slice().sort((p, q) => p.cx - q.cx);
+    const r = Math.max(a.rx, a.ry, b.rx, b.ry) + 2.2;
+    return [C(a.cx, a.cy, f2(r), 'lens'), C(b.cx, b.cy, f2(r), 'lens'), L(`M${f2(a.cx + r)} ${f2(a.cy)} Q${f2((a.cx + b.cx) / 2)} ${f2(a.cy - 2)} ${f2(b.cx - r)} ${f2(b.cy)}`)];
+  };
+  const STEEL = { main: '#9aa3ad', light: '#e6ebef', dark: '#5a4a3a', accent: '#c9a43a', x1: '#8a5a34' };
+  const CLASSES = [
+    // ---- fighters
+    { id: 'warrior', mood: 'grumpy', pal: STEEL,
+      top: { h: 22, s: () => [P('M-15 -6 Q-28 -8 -29 -24 Q-22 -14 -14 -13 Z', 'white'), P('M15 -6 Q28 -8 29 -24 Q22 -14 14 -13 Z', 'white'),
+        P('M-17 4 Q-17 -16 0 -16 Q17 -16 17 4 Z'), L('M0 -16 L0 1'), P('M-18 1 L18 1 L18 6 L-18 6 Z', 'dark')] },
+      gear: () => ({ over: [put(20, 85, 0, 1, ROUND_SHIELD(17)), put(77, 66, 14, 1, SWORD(44))], paws: [[77, 66]] }) },
+    { id: 'knight', mood: 'smug', pals: [{ main: '#b8c0c8', light: '#e6ebef', dark: '#5a626c', accent: '#2f5fa8', x1: '#c43a3a' }, { main: '#b8c0c8', light: '#f4d35e', dark: '#5a626c', accent: '#a8283a', x1: '#2f5fa8' }],
+      top: { h: 26, s: () => [P('M0 -17 Q-2 -30 10 -34 Q6 -26 14 -26 Q8 -20 2 -16 Z', 'x1'), P('M-17 6 Q-18 -16 0 -18 Q18 -16 17 6 Z'), P('M-16 -2 Q0 -8 16 -2 L16 3 Q0 -3 -16 3 Z', 'dark')] },
+      body: () => [P('M16 100 Q17 80 42 75 Q67 80 68 100 Z'), L('M42 77 L42 100 M28 88 Q42 94 56 88')],
+      gear: () => ({ over: [put(75, 88, 16, 1, [P('M-3 0 L0 -82 L3 0 Z', 'light'), P('M-7 2 L7 2 L4 -12 L-4 -12 Z', 'dark'), P('M-1 -54 L-1 -64 L12 -60 Z', 'x1')]), put(23, 85, 0, 1, KITE())], paws: [[75, 84]] }) },
+    { id: 'paladin', mood: 'smug', pal: { main: '#f1ead8', light: '#ffe39a', dark: '#8a929c', accent: '#e7c06a', x1: '#7a522e' },
+      top: { h: 12, s: () => [C(0, -6, 14, 'glow'), T('M-13 -6 Q-13 -11 0 -11 Q13 -11 13 -6 Q13 -1 0 -1 Q-13 -1 -13 -6 Z', 'accent')] },
+      body: () => [P('M14 100 Q16 78 42 74 Q68 78 70 100 Z', 'dark'), P('M28 100 L30 76 Q42 80 54 76 L56 100 Z'), P(star(42, 88, 6, 2.6, 8), 'accent')],
+      gear: () => ({ over: [put(77, 70, 12, 1, [C(0, -46, 15, 'glow'), bar(0, 8, 0, -40, 3.2, 'x1'), P('M-13 -54 L13 -54 L13 -38 L-13 -38 Z', 'dark'), L('M-13 -46 L13 -46'), P('M-3 -54 L3 -54 L3 -38 L-3 -38 Z', 'accent')]),
+        C(11, 56, 7, 'glow'), sparkle(11, 52, 1.1), sparkle(4, 60, 0.5), sparkle(19, 46, 0.5)], paws: [[77, 70], [11, 64]] }) },
+    { id: 'barbarian', mood: 'grumpy', pal: { main: '#8a5a34', light: '#cfd6dc', dark: '#5e3c22', accent: '#a8324a', x1: '#6a4a2a' },
+      top: { h: 8, s: () => [P('M-18 0 L18 0 L18 6 L-18 6 Z', 'accent'), P('M16 1 Q24 2 26 8 Q20 7 16 6 Z', 'accent')] },
+      neck: () => [L('M-14 -2 Q0 8 14 -2'), P('M-9 3 L-7 9 L-5 3 Z', 'white'), P('M-2 5 L0 12 L2 5 Z', 'white'), P('M5 3 L7 9 L9 3 Z', 'white')],
+      gear: () => ({ over: [put(36, 102, 38, 1, AXE(92, 1.1))], paws: [[47, 87], [61, 70]] }) },
+    { id: 'berserker', mood: 'grumpy', pal: { main: '#6a4a3a', light: '#d8dde3', dark: '#3a2a22', accent: '#c9783a', x1: '#7a522e' },
+      top: { h: 18, s: () => [P('M-18 4 Q-20 -10 -8 -14 Q0 -18 8 -14 Q20 -10 18 4 Q10 0 0 1 Q-10 0 -18 4 Z', 'accent'), L('M-12 -6 L-10 -1 M-4 -12 L-3 -4 M5 -12 L4 -4 M12 -7 L10 -1')] },
+      body: () => [P('M12 100 Q12 78 26 72 Q34 80 42 78 Q50 80 58 72 Q72 78 72 100 Z', 'accent'), L('M20 82 L22 90 M30 84 L31 92 M54 84 L53 92 M64 82 L62 90')],
+      gear: () => ({ over: [put(12, 64, -24, 0.62, AXE(44, 0.9)), put(73, 64, 24, 0.62, AXE(44, 0.9))], paws: [[12, 64], [73, 64]] }) },
+    { id: 'gladiator', mood: 'grumpy', pal: { main: '#c99a2e', light: '#e6ebef', dark: '#8a6a1e', accent: '#c43a3a', x1: '#7a522e' },
+      top: { h: 30, s: () => [P('M-14 -10 Q-12 -28 0 -30 Q12 -28 14 -10 Q8 -16 0 -16 Q-8 -16 -14 -10 Z', 'accent'), L('M-8 -22 L-6 -14 M0 -28 L0 -16 M8 -22 L6 -14'),
+        P('M-17 6 Q-18 -14 0 -16 Q18 -14 17 6 Z'), P('M-18 2 L18 2 L18 6 L-18 6 Z', 'dark')] },
+      gear: () => ({ over: [P('M2 80 Q13 74 26 80 L29 100 L0 100 Z', 'dark'), L('M6 82 L4 100 M12 79 L12 100 M19 79 L21 100 M25 82 L28 100 M2 87 L27 85 M1 94 L29 92'),
+        put(77, 92, 6, 1, [bar(0, 8, 0, -56, 2.6, 'x1'), P('M-9 -56 L9 -56 L9 -52 L-9 -52 Z', 'light'), P('M-9 -56 L-11 -68 L-6 -56 Z', 'light'), P('M-1.6 -56 L0 -72 L1.6 -56 Z', 'light'), P('M9 -56 L11 -68 L6 -56 Z', 'light')])],
+      paws: [[14, 78], [77, 80]] }) },
+    { id: 'samurai', mood: 'grumpy', pal: { main: '#a8283a', light: '#e6ebef', dark: '#2a2a33', accent: '#e7c06a', x1: '#2a2a33' },
+      top: { h: 22, s: () => [P('M-10 -10 Q-20 -26 -24 -30 Q-12 -22 0 -14 Q12 -22 24 -30 Q20 -26 10 -10 Z', 'accent'), P('M-18 6 Q-18 -14 0 -16 Q18 -14 18 6 Z', 'dark'), P('M-20 2 L20 2 L22 8 L-22 8 Z')] },
+      body: () => [ROBE('dark'), P('M16 84 L68 84 L69 89 L15 89 Z'), P('M15 93 L69 93 L70 98 L14 98 Z'), L('M28 76 L28 100 M42 78 L42 100 M56 76 L56 100')],
+      gear: () => ({ over: [put(55, 92, 26, 1, [bar(0, 2, 0, -14, 3.6, 'x1'), L('M-1.6 -3 L1.6 -5 M-1.6 -8 L1.6 -10'), E(0, -15, 5.5, 2, 'accent'), P('M-2.2 -16 Q-4 -50 3 -78 Q2 -50 2.2 -16 Z', 'light')])],
+        paws: [[57, 88], [61, 79]] }) },
+    { id: 'fencer', mood: 'smug', pals: [{ main: '#2f5fa8', light: '#e6ebef', dark: '#1d3a6a', accent: '#f4d35e', x1: '#c43a3a' }, { main: '#6a2a5a', light: '#e6ebef', dark: '#3a1a34', accent: '#e7c06a', x1: '#7ac4b8' }],
+      top: { h: 14, s: () => [P('M6 -6 Q24 -24 36 -24 Q28 -14 10 -2 Z', 'x1'), P('M-24 2 Q-20 -4 -10 -6 Q-8 -14 0 -14 Q8 -14 10 -6 Q20 -4 24 2 Q0 6 -24 2 Z'), P('M-10 -5 L10 -5 L10 -2 L-10 -2 Z', 'accent')] },
+      body: () => [ROBE(), P('M34 72 L42 82 L50 72 Q42 76 34 72 Z', 'light'), L('M42 82 L42 100')],
+      gear: () => ({ over: [put(72, 78, 66, 1, [bar(0, 0, 0, -34, 1.4, 'light'), T('M-5 2 Q0 -6 5 2', 'accent'), bar(0, 2, 0, 8, 2.6, 'dark')])], paws: [[72, 78], [9, 62]] }) },
+    { id: 'valkyrie', mood: 'smug', pal: { main: '#c8ccd6', light: '#fbf8f2', dark: '#6a707c', accent: '#e7c06a', x1: '#8a5a34' },
+      top: { h: 18, s: () => [P('M-15 -4 Q-30 -10 -32 -22 Q-26 -16 -22 -18 Q-28 -10 -16 -10 Z', 'light'), P('M15 -4 Q30 -10 32 -22 Q26 -16 22 -18 Q28 -10 16 -10 Z', 'light'),
+        P('M-17 5 Q-17 -15 0 -15 Q17 -15 17 5 Z'), P('M-18 1 L18 1 L18 5 L-18 5 Z', 'accent')] },
+      gear: () => ({ under: [P('M18 78 Q2 66 0 44 Q8 52 10 46 Q14 58 16 54 Q18 66 24 72 Z', 'light'), P('M66 78 Q82 66 84 44 Q76 52 74 46 Q70 58 68 54 Q66 66 60 72 Z', 'light'),
+        L('M8 54 Q12 64 18 72 M76 54 Q72 64 66 72')],
+        over: [put(75, 92, 18, 1, [bar(0, 8, 0, -66, 2.6, 'x1'), P('M-4 -64 L0 -78 L4 -64 Z', 'light')])], paws: [[75, 82]] }) },
+    { id: 'pirate', mood: 'sly', pal: { main: '#2b2633', light: '#e6ebef', dark: '#1a1720', accent: '#e7c06a', x1: '#a8283a' },
+      top: { h: 16, s: () => [P('M-24 2 Q-16 -2 -14 -12 Q0 -20 14 -12 Q16 -2 24 2 Q0 -6 -24 2 Z'), P('M-4 -12 L4 -12 L0 -6 Z', 'light'), L('M-24 2 Q0 -6 24 2')] },
+      face: PATCH, body: () => [ROBE('x1'), P('M30 74 L42 100 L54 74 Q42 79 30 74 Z', 'light'), C(36, 86, 1.6, 'accent'), C(48, 86, 1.6, 'accent')],
+      gear: () => ({ over: [put(77, 68, 22, 1, [P('M-3 -6 Q-6 -30 4 -46 Q6 -28 3 -6 Z', 'light'), T('M-7 -6 Q0 -2 7 -6', 'accent'), bar(0, -4, 0, 6, 3, 'dark')])], paws: [[77, 68], LP] }) },
+    { id: 'monk', mood: 'wary', pal: { main: '#e07a2a', light: '#f4d35e', dark: '#8a3a1a', accent: '#6a3a1a' },
+      neck: () => [L('M-15 -2 Q0 9 15 -2'), ...[-12, -8, -4, 0, 4, 8, 12].map((x) => C(x, 2.4 - Math.abs(x) * 0.18 + 2.6, 1.8, 'accent'))],
+      body: () => [ROBE(), P('M26 74 L64 98 L58 100 L22 78 Z', 'dark')],
+      gear: () => ({ over: [P('M8 60 q-4 3 -3 7', 'fx'), P('M4 58 q-5 4 -4 10', 'fx'), P('M78 62 q4 3 3 7', 'fx'), P('M82 60 q5 4 4 10', 'fx')], paws: [[16, 64], [70, 66]] }) },
+    { id: 'ninja', mood: 'grumpy', pal: { main: '#2b2b33', light: '#d8dde3', dark: '#15151a', accent: '#c43a3a' },
+      top: { h: 8, s: () => [P('M16 1 Q26 -2 30 6 Q24 4 20 4 Z', 'accent'), P('M-18 0 L18 0 L18 5 L-18 5 Z', 'accent'), P('M-4 0.5 L4 0.5 L4 4.5 L-4 4.5 Z', 'light')] },
+      body: () => [ROBE(), L('M30 74 L46 100')],
+      gear: () => ({ over: [put(90, 34, 20, 1, [P(star(0, 0, 7, 2, 4), 'light'), C(0, 0, 1.4, 'dark')]), put(76, 16, -10, 0.8, [P(star(0, 0, 7, 2, 4), 'light'), C(0, 0, 1.4, 'dark')]),
+        P('M74 48 L82 40 M70 44 L74 26', 'fx'), put(14, 84, 10, 0.9, [P(star(0, -6, 7, 2, 4), 'light'), C(0, -6, 1.4, 'dark')])], paws: [[76, 58], LP] }) },
+    { id: 'rogue', mood: 'sly', pal: { main: '#3d3a4a', light: '#d8dde3', dark: '#25222e', accent: '#b04a3a' },
+      face: MASK,
+      top: { h: 14, s: () => [P('M-17 5 Q-17 -12 0 -13 Q17 -12 17 5 Z'), P('M15 0 Q22 -2 26 4 Q20 4 16 4 Z'), C(-6, -5, 1.4, 'accent'), C(5, -8, 1.4, 'accent')] },
+      gear: () => { const dagger = [P('M-2.4 -4 L-2.4 -26 L0 -31 L2.4 -26 L2.4 -4 Z', 'light'), L('M0 -7 L0 -26'), bar(-6, -4, 6, -4, 3, 'dark'), bar(0, -2, 0, 6, 2.6, 'dark')];
+        return { over: [put(13, 82, -28, 1, dagger), put(75, 82, 28, 1, dagger)], paws: [[13, 82], [75, 82]] }; } },
+    { id: 'thief', mood: 'sly', pal: { main: '#5a4a3a', light: '#d8c8a8', dark: '#2a2420', accent: '#e7c06a' },
+      face: MASK,
+      top: { h: 10, s: () => [P('M-17 5 Q-17 -9 0 -10 Q17 -9 17 5 Z'), P('M-17 3 L24 3 Q26 6 22 7 L-17 7 Z', 'dark')] },
+      gear: () => ({ under: [P('M58 70 Q50 48 62 34 Q74 26 86 36 Q96 52 86 70 Q72 78 58 70 Z', 'light'), L('M60 40 Q72 46 84 40')],
+        over: [P('M64 38 L68 30 L74 36 Z', 'light'), ...[[66, 92], [72, 96], [60, 97]].map(([x, y]) => E(x, y, 3.4, 2, 'accent')), C(80, 92, 3, 'accent'), P('M76 66 L72 50', 'line')],
+        paws: [[72, 50], LP] }) },
+    { id: 'archer', mood: 'wary', pals: [{ main: '#4f7a3a', light: '#d8dde3', dark: '#3a5a2a', accent: '#c43a3a', x1: '#8a5a34' }, { main: '#7a5a2a', light: '#d8dde3', dark: '#4a3a1a', accent: '#3a8a6a', x1: '#5a3a22' }],
+      top: { h: 16, s: () => [P('M6 -8 Q18 -26 24 -30 Q20 -18 8 -6 Z', 'accent'), P('M-17 4 Q-12 -10 4 -12 Q14 -10 22 -2 Q10 -2 17 4 Z'), P('M-17 2 L17 2 L17 5 L-17 5 Z', 'dark')] },
+      gear: () => ({ under: [bar(62, 66, 70, 96, 9, 'x1'), P('M60 66 L58 58 L62 62 L64 56 L66 62 L68 57 L68 66 Z', 'accent')],
+        over: [T('M10 54 Q-6 80 10 106', 'x1'), L('M10 54 L40 80 L10 106'), bar(40, 80, -2, 80, 1.6, 'dark'), P('M-2 77 L-8 80 L-2 83 Z', 'light'), P('M40 80 L45 76 L43 80 L45 84 Z', 'accent')],
+        paws: [[4, 80], [40, 80]] }) },
+    { id: 'hunter', mood: 'wary', pal: { main: '#6a5a3a', light: '#d8dde3', dark: '#3a2a1a', accent: '#c9a43a', x1: '#8a5a34' },
+      top: { h: 12, s: () => [E(0, 2, 24, 4, 'dark'), P('M-14 2 Q-14 -12 0 -12 Q14 -12 14 2 Z'), P('M-14 -2 L14 -2 L14 2 L-14 2 Z', 'accent')] },
+      gear: () => ({ over: [bar(24, 88, 76, 82, 5, 'x1'), T('M72 64 Q80 83 72 102', 'dark'), L('M72 64 L62 83 L72 102'), bar(62, 83, 90, 80, 1.6, 'dark'), P('M90 77 L96 79.5 L90 82 Z', 'light')],
+        paws: [[32, 88], [60, 85]] }) },
+    { id: 'king', mood: 'smug', pal: { main: '#a8283a', light: '#fbf8f2', dark: '#6a1a24', accent: '#e7c06a', x1: '#3a6ac4' },
+      top: { h: 18, s: () => [P('M-15 4 L-17 -14 L-8 -6 L0 -18 L8 -6 L17 -14 L15 4 Z', 'accent'), C(0, -2, 2.2, 'x1'), C(-9, -1, 1.6, 'main'), C(9, -1, 1.6, 'main')] },
+      body: () => [ROBE(), P('M14 84 Q14 74 26 72 Q34 78 42 78 Q50 78 58 72 Q70 74 70 84 Q56 80 42 82 Q28 80 14 84 Z', 'light'), C(26, 78, 1, 'dark'), C(42, 81, 1, 'dark'), C(58, 78, 1, 'dark')],
+      gear: () => ({ over: [put(76, 84, 8, 1, [bar(0, 6, 0, -40, 3, 'accent'), C(0, -44, 5, 'accent'), C(0, -44, 2.4, 'x1'), sparkle(0, -54, 0.9)]),
+        C(15, 79, 7, 'accent'), L('M8 79 L22 79 M15 72 L15 86'), C(15, 71, 1.6, 'accent')], paws: [[76, 82], [15, 86]] }) },
+    // ---- magic
+    { id: 'wizard', mood: 'smug', pals: [{ main: '#3f4fa8', light: '#f4d35e', dark: '#2a2f6a', accent: '#c9a43a', x1: '#7a522e' }, { main: '#6a3a8a', light: '#9ad8f0', dark: '#3a2460', accent: '#e7c06a', x1: '#7a522e' }],
+      top: { h: 36, s: () => [E(0, 2, 21, 4.5, 'dark'), P('M-13 1 Q-8 -16 4 -34 Q8 -32 7 -28 Q4 -16 13 1 Z'), P('M-12.5 -3 Q0 0 12.5 -3 L13 1 Q0 4 -13 1 Z', 'accent'),
+        P(star(-3, -14, 3.2, 1.3), 'light'), P(star(5, -23, 2.4, 1), 'light')] },
+      body: () => [ROBE(), P(star(30, 88, 3, 1.2), 'light'), P(star(54, 92, 2.5, 1), 'light'), P('M34 72 L42 80 L50 72', 'line')],
+      gear: () => ({ over: [put(77, 98, 4, 1, [T('M0 0 Q-3 -40 0 -74', 'x1'), C(0, -80, 7, 'glow'), P('M0 -88 L5 -80 L0 -72 L-5 -80 Z', 'light')]),
+        C(12, 52, 8, 'glow'), C(12, 52, 4.5, 'light'), sparkle(5, 42, 0.8), sparkle(20, 44, 0.6), sparkle(18, 60, 0.5)], paws: [[77, 80], [12, 64]] }) },
+    { id: 'witch', mood: 'sly', pals: [{ main: '#2b2633', light: '#7ad07a', dark: '#1a1720', accent: '#8a4fc4', x1: '#e7c06a', x2: '#9b6b3f' }, { main: '#2b2633', light: '#f4a03a', dark: '#1a1720', accent: '#3a9a6a', x1: '#e7c06a', x2: '#9b6b3f' }],
+      top: { h: 32, s: () => [E(0, 2, 24, 4.5, 'dark'), P('M-12 1 Q-9 -18 2 -28 Q8 -32 16 -28 Q8 -26 6 -20 Q4 -10 12 1 Z'), P('M-11.5 -4 Q0 -1 11.5 -4 L12 1 Q0 4 -12 1 Z', 'accent'),
+        P('M-3 -4.5 L3 -4.5 L3 1.5 L-3 1.5 Z', 'x1')] },
+      gear: () => ({ over: [bar(-4, 98, 80, 82, 3.6, 'x2'), P('M78 76 Q92 72 100 66 L100 98 Q92 92 78 88 Z', 'x1'), L('M82 80 L100 74 M82 84 L100 86 M82 82 L100 80'), bar(76, 75, 80, 89, 3, 'accent'),
+        ...bubbles([[8, 70, 1.6], [4, 62, 1.2], [10, 56, 0.9]])], paws: [[30, 93], [56, 88]] }) },
+    { id: 'necromancer', mood: 'sly', pal: { main: '#3a2f45', light: '#9ef07a', dark: '#1f1a26', accent: '#e9e2cf', x1: '#4a3a2a' },
+      body: () => [ROBE(), P('M26 74 L31 64 L40 76 Z', 'dark'), P('M58 74 L53 64 L44 76 Z', 'dark'), C(42, 80, 3, 'accent'), L('M42 83 L42 100')],
+      gear: () => ({ over: [put(77, 100, 4, 1, [bar(0, 0, 0, -66, 3, 'x1'), C(0, -74, 10, 'glow'), P('M-7 -74 Q-7 -84 0 -84 Q7 -84 7 -74 Q7 -70 4 -69 L4 -66 L-4 -66 L-4 -69 Q-7 -70 -7 -74 Z', 'accent'),
+        C(-2.6, -75, 1.9, 'eye'), C(2.6, -75, 1.9, 'eye'), L('M-1.5 -66 L-1.5 -69 M1.5 -66 L1.5 -69')]),
+        C(12, 46, 9, 'glow'), P('M4 52 Q3 38 12 36 Q21 38 20 52 L17 49 L14 53 L11 49 L8 53 Z', 'white'), C(9.5, 44, 1.5, 'eye'), C(14.5, 44, 1.5, 'eye'), E(12, 48.5, 1.6, 1.1, 'eye'),
+        P('M10 62 q-3 -4 0 -6', 'pale'), P('M15 61 q3 -4 0 -6', 'pale')], paws: [[77, 80], [12, 66]] }) },
+    { id: 'pyromancer', mood: 'smug', pal: { main: '#a8321a', light: '#ffd36a', dark: '#5a1a0a', accent: '#ff7a2a' },
+      top: { h: 14, s: () => [P('M-8 -2 Q-12 -10 -6 -14 Q-6 -8 -2 -8 Q-4 -14 2 -18 Q2 -10 7 -8 Q8 -12 10 -12 Q11 -6 8 -2 Z', 'accent'), P('M-16 4 L-16 -2 L16 -2 L16 4 Z', 'dark')] },
+      body: () => [ROBE(), P('M38 72 L42 100 L46 72 Z', 'light')],
+      gear: () => ({ over: [C(43, 84, 15, 'glow'), put(43, 92, 0, 1, FLAME(1.05)), sparkle(28, 72, 0.6), sparkle(60, 70, 0.7)], paws: [[29, 88], [57, 88]] }) },
+    { id: 'cryomancer', mood: 'wary', pal: { main: '#3a7ab8', light: '#e6f6ff', dark: '#1d4a7a', accent: '#9ad8f0', x1: '#c8ccd6' },
+      top: { h: 16, s: () => [P('M-15 4 L-12 -8 L-7 0 L-3 -16 L0 -2 L3 -16 L7 0 L12 -8 L15 4 Z', 'accent')] },
+      body: () => [ROBE(), P(star(42, 88, 5, 1.2, 6), 'light')],
+      gear: () => ({ over: [put(77, 98, 2, 1, [bar(0, 0, 0, -64, 2.6, 'x1'), P('M0 -86 L6 -72 L0 -64 L-6 -72 Z', 'accent'), P('M-6 -72 L-12 -78 L-5 -76 Z', 'accent'), P('M6 -72 L12 -78 L5 -76 Z', 'accent')]),
+        P('M10 44 L14 52 L10 60 L6 52 Z', 'accent'), P('M4 66 L7 71 L4 76 L1 71 Z', 'accent'), P('M18 34 L20 38 L18 42 L16 38 Z', 'accent'), sparkle(16, 62, 0.6)], paws: [[77, 80], [12, 66]] }) },
+    { id: 'stormcaller', mood: 'grumpy', pal: { main: '#4a5a7a', light: '#fff1a0', dark: '#2a3448', accent: '#c8d0e0' },
+      top: { h: 26, s: () => [P('M-20 -14 Q-22 -24 -12 -24 Q-10 -34 2 -32 Q12 -36 16 -26 Q26 -26 24 -16 Q22 -10 14 -12 L-14 -12 Q-22 -10 -20 -14 Z', 'accent'),
+        P('M-6 -12 L-8 -4 M2 -12 L0 -3 M10 -12 L8 -5', 'pale')] },
+      body: () => [ROBE()],
+      gear: () => ({ over: [P('M76 10 L70 30 L77 30 L71 52 L84 26 L77 26 L83 10 Z', 'light'), C(76, 56, 6, 'glow'), P('M66 50 l-4 -2 M86 50 l4 -2 M68 60 l-4 2 M84 60 l4 2', 'fx')], paws: [[76, 58], LP] }) },
+    { id: 'druid', mood: 'wary', pal: { main: '#5f8a3f', light: '#b8e07a', dark: '#3f6a2a', accent: '#e0b04a', x1: '#7a5a3a' },
+      top: { h: 18, s: () => [T('M-8 0 Q-11 -10 -17 -18 M-11 -8 Q-17 -8 -21 -12', 'x1'), T('M8 0 Q11 -10 17 -18 M11 -8 Q17 -8 21 -12', 'x1'),
+        leaf(-15, 2), leaf(-7, 0, 'light'), leaf(1, 1), leaf(9, 0, 'light'), leaf(16, 2)] },
+      body: () => [ROBE('dark'), leaf(30, 86, 'light', 30), leaf(54, 90, 'light', -20)],
+      gear: () => ({ over: [put(12, 100, -3, 1, [T('M0 0 Q-4 -24 2 -46 Q6 -60 -2 -70', 'x1'), leaf(-6, -60), leaf(7, -64, 'light'), C(-2, -72, 4, 'glow'), C(-2, -72, 2.2, 'accent')]),
+        C(76, 72, 9, 'glow'), bar(76, 80, 76, 68, 1.6, 'dark'), leaf(71, 68, 'main', -30), leaf(81, 66, 'light', 30), leaf(76, 61, 'main', -80), C(76, 58, 2, 'accent')], paws: [[12, 80], [76, 82]] }) },
+    { id: 'seer', mood: 'sleepy', pal: { main: '#5a3a8a', light: '#b8a8f0', dark: '#3a2460', accent: '#e7c06a' },
+      top: { h: 14, s: () => [P('M-18 4 Q-20 -14 0 -16 Q20 -14 18 4 Z'), L('M-16 -4 Q0 -14 16 0 M-14 2 Q2 -8 17 -6'), P('M-3 -10 L0 -15 L3 -10 L0 -5 Z', 'accent')] },
+      body: () => [ROBE(), P('M30 72 L42 78 L54 72', 'line')],
+      gear: () => ({ over: [C(42, 86, 17, 'glow'), P('M30 100 L54 100 L50 94 L34 94 Z', 'dark'), C(42, 84, 12.5, 'light'), E(37, 79, 3.4, 4.4, 'white'), P('M40 89 q3 -5 8 -3', 'fx'),
+        sparkle(22, 70, 0.6), sparkle(64, 68, 0.7)], paws: [[29, 90], [55, 90]] }) },
+    { id: 'alchemist', mood: 'wary', pal: { main: '#7a5a3a', light: '#9ad8f0', dark: '#4a3420', accent: '#7ad07a', x1: '#e07a3a' },
+      top: { h: 8, s: () => [P('M-18 -2 L18 -2 L18 2 L-18 2 Z', 'dark'), C(-7, 0, 6), C(7, 0, 6), C(-7, 0, 4, 'lens'), C(7, 0, 4, 'lens')] },
+      body: () => [P('M24 100 L26 74 Q42 78 58 74 L60 100 Z', 'light'), P('M26 74 L22 68 M58 74 L62 68', 'line'), P('M34 86 L50 86 L50 94 L34 94 Z', 'dark')],
+      gear: () => ({ over: [put(22, 84, -58, 1, FLASK('x1')), P('M34 72 Q44 70 52 80', 'x1'), put(62, 92, 0, 1, FLASK('accent')), ...bubbles([[60, 72, 1.3], [64, 66, 1], [61, 61, 0.8]])],
+        paws: [[20, 88], [62, 96]] }) },
+    { id: 'bard', mood: 'smug', pals: [{ main: '#a8324a', light: '#f4d35e', dark: '#3a2a1a', accent: '#7ac4b8', x1: '#c08040' }, { main: '#2f6a4a', light: '#f4d35e', dark: '#3a2a1a', accent: '#e2557a', x1: '#c08040' }],
+      top: { h: 12, s: () => [P('M8 -5 Q22 -26 34 -30 Q26 -16 10 -2 Z', 'light'), E(0, -3, 17, 7), P('M-17 -2 Q0 5 17 -2 Q16 3 0 5 Q-16 3 -17 -2 Z', 'dark')] },
+      body: () => [ROBE(), P('M34 72 L42 84 L50 72 Q42 76 34 72 Z', 'light')],
+      gear: () => ({ over: [put(36, 90, 58, 1, [bar(0, -12, 0, -50, 4, 'x1'), P('M-4 -50 L4 -50 L5 -58 L-5 -58 Z', 'dark'), P('M-14 -6 Q-16 -24 0 -24 Q16 -24 14 -6 Q12 8 0 8 Q-12 8 -14 -6 Z', 'x1'),
+        C(0, -10, 3.6, 'hole'), L('M-1.6 2 L-1.6 -52 M1.6 2 L1.6 -52')]), ...notes(8, 66), ...notes(74, 40)], paws: [[73, 66], [40, 84]] }) },
+    { id: 'cleric', mood: 'sleepy', pal: { main: '#f1ead8', light: '#e7c06a', dark: '#8a7a5a', accent: '#a8324a' },
+      top: { h: 28, s: () => [P('M-12 4 L-12 -14 Q-6 -24 0 -28 Q6 -24 12 -14 L12 4 Z'), P('M-1.5 -26 L1.5 -26 L1.5 4 L-1.5 4 Z', 'light'), P('M-12 -2 L12 -2 L12 4 L-12 4 Z', 'light')] },
+      body: () => [ROBE(), P('M38 72 L46 72 L46 100 L38 100 Z', 'light')],
+      gear: () => ({ over: [C(43, 82, 15, 'glow'), P('M25 82 L43 85 L61 82 L61 99 L43 101 L25 99 Z', 'accent'), P('M27 81 Q35 78 43 82 L43 98 Q35 95 27 97 Z', 'white'), P('M59 81 Q51 78 43 82 L43 98 Q51 95 59 97 Z', 'white'),
+        L('M30 85 L39 86 M30 89 L39 90 M30 93 L38 94 M47 86 L56 85 M47 90 L56 89 M47 94 L55 93'), sparkle(43, 70, 1)], paws: [[24, 92], [62, 92]] }) },
+    { id: 'healer', mood: 'smug', pal: { main: '#f6f2ea', light: '#9ad8a0', dark: '#6a8a7a', accent: '#e2557a', x1: '#c8a06a' },
+      top: { h: 10, s: () => [P('M-18 4 Q-18 -10 0 -11 Q18 -10 18 4 Z'), P('M-18 2 L18 2 L18 5 L-18 5 Z', 'light'), heart(0, -4, 0.8)] },
+      body: () => [ROBE(), heart(42, 88, 1.2)],
+      gear: () => ({ over: [put(76, 84, 10, 1, [bar(0, 6, 0, -30, 2.4, 'x1'), heart(0, -36, 1.4)]), put(14, 90, 0, 0.9, FLASK('accent')), heart(6, 66, 0.7), heart(84, 44, 0.8), heart(24, 62, 0.5)],
+        paws: [[76, 82], [14, 92]] }) },
+    { id: 'summoner', mood: 'sleepy', pal: { main: '#4a2a6a', light: '#d8a8ff', dark: '#2a1a40', accent: '#ff7ac8' },
+      top: { h: 6, s: () => [P('M-18 2 Q0 -6 18 2 L18 5 Q0 -2 -18 5 Z', 'accent'), P('M-3 -3 L0 -8 L3 -3 L0 2 Z', 'light')] },
+      body: () => [ROBE()],
+      gear: () => ({ over: [E(42, 96, 34, 6, 'glow'), T('M8 96 Q8 90 42 90 Q76 90 76 96 Q76 102 42 102 Q8 102 8 96 Z', 'accent'), P(star(42, 96, 7, 3, 5), 'light'),
+        ...[[18, 94], [66, 94], [30, 99], [54, 99]].map(([x, y]) => C(x, y, 1, 'light')), sparkle(10, 52, 0.8, 'accent'), sparkle(74, 50, 0.8, 'accent'), C(10, 62, 5, 'glow'), C(74, 62, 5, 'glow')],
+        paws: [[10, 64], [74, 64]] }) },
+    { id: 'shaman', mood: 'sly', pal: { main: '#c4743a', light: '#f1ead8', dark: '#6a3a1a', accent: '#3fa8a8' },
+      top: { h: 20, s: () => [...[-50, -25, 0, 25, 50].map((a, i) => G(`rotate(${a} 0 2)`, [P('M-3 0 Q-4 -14 0 -20 Q4 -14 3 0 Z', i % 2 ? 'light' : 'accent'), L('M0 -2 L0 -17')])),
+        P('M-17 0 L17 0 L17 5 L-17 5 Z'), C(-8, 2.5, 1.3, 'accent'), C(0, 2.5, 1.3, 'light'), C(8, 2.5, 1.3, 'accent')] },
+      gear: () => ({ over: [C(18, 84, 14, 'dark'), C(18, 84, 11.5, 'light'), L('M10 78 L26 90 M10 90 L26 78'), put(74, 66, -40, 1, [bar(0, 6, 0, -20, 2.2, 'dark'), C(0, -22, 3.4, 'accent')]),
+        P('M30 72 q4 2 4 6', 'fx'), P('M33 68 q5 3 5 9', 'fx')], paws: [[8, 88], [74, 66]] }) },
+    { id: 'chronomancer', mood: 'sleepy', pal: { main: '#2a5a6a', light: '#f4d35e', dark: '#163a44', accent: '#e7c06a', x1: '#7a522e' },
+      top: { h: 14, s: () => [P('M-18 4 Q-18 -12 0 -14 Q18 -12 18 4 Z'), C(0, -5, 4.5, 'accent'), L('M0 -5 L0 -8 M0 -5 L2 -4')] },
+      body: () => [ROBE()],
+      gear: () => ({ over: [P('M30 72 L56 72 L56 75 L30 75 Z', 'x1'), P('M30 99 L56 99 L56 102 L30 102 Z', 'x1'), P('M32 75 Q32 84 43 87 Q54 84 54 75 Z', 'white'),
+        P('M32 99 Q32 90 43 87 Q54 90 54 99 Z', 'white'), P('M36 79 Q43 84 50 79 Z', 'light'), P('M35 99 Q43 92 51 99 Z', 'light'), L('M43 86 L43 95'),
+        C(10, 50, 7, 'pale'), L('M10 50 L10 45 M10 50 L13 52'), C(76, 44, 5, 'pale'), L('M76 44 L76 40.5 M76 44 L78 45')], paws: [[29, 87], [57, 87]] }) },
+    { id: 'astrologer', mood: 'wary', pal: { main: '#1d2a5a', light: '#f4d35e', dark: '#0f1a3a', accent: '#c8ccd6', x1: '#c99a2e' },
+      top: { h: 34, s: () => [E(0, 2, 20, 4, 'dark'), P('M-12 1 Q-6 -16 2 -32 Q10 -16 12 1 Z'), P('M-2 -18 Q4 -14 2 -8 Q8 -12 4 -18 Q2 -20 -2 -18 Z', 'light'), P(star(-4, -6, 2.4, 1), 'light')] },
+      body: () => [ROBE(), P(star(30, 90, 3, 1.2), 'light'), P(star(54, 86, 2.2, 0.9), 'light')],
+      gear: (an) => {
+        const q = an.eyes.filter((e) => e.cx >= an.head[0]).sort((a, b) => b.cx - a.cx)[0] || { cx: an.head[0] + 8, cy: an.head[1] - 2, rx: 3, ry: 3 };
+        const x0 = q.cx + q.rx + 1, y0 = q.cy;
+        return { over: [put(f2(x0), f2(y0), 62, 1, [P('M-3 0 L3 0 L4 -14 L-4 -14 Z', 'x1'), P('M-4 -14 L4 -14 L5 -30 L-5 -30 Z', 'accent'), P('M-5 -30 L5 -30 L6.5 -44 L-6.5 -44 Z', 'x1'), E(0, -44, 6.5, 2, 'light')]),
+          sparkle(94, 8, 1), sparkle(84, 4, 0.6)], paws: [[f2(x0 + 12), f2(y0 - 6)], [f2(x0 + 26), f2(y0 - 13)]] };
+      } },
+    { id: 'scholar', mood: 'wary', pal: { main: '#3a3a4a', light: '#f1e6c8', dark: '#1a1a24', accent: '#c9a43a', x1: '#8a5a34' },
+      face: GLASSES,
+      top: { h: 10, s: () => [P('M-20 -6 L0 -12 L20 -6 L0 0 Z', 'dark'), P('M-12 -4 L12 -4 L12 3 L-12 3 Z', 'dark'), P('M14 -6 L16 6', 'accent'), C(16, 7, 1.6, 'accent')] },
+      gear: () => ({ over: [P('M28 76 L58 76 L58 100 L28 100 Z', 'light'), bar(24, 75, 62, 75, 5, 'x1'), L('M32 81 L54 81 M32 85 L52 85 M32 89 L54 89 M32 93 L50 93 M32 97 L53 97')],
+        paws: [[24, 76], [62, 76]] }) },
+    // ---- odd ones
+    { id: 'jester', mood: 'smug', pal: { main: '#c43a6a', light: '#f4d35e', dark: '#3a5ac4', accent: '#7ac46a' },
+      top: { h: 24, s: () => [P('M-16 4 Q-18 -6 -10 -10 Q-20 -14 -24 -24 Q-10 -20 0 -10 Q10 -20 24 -24 Q20 -14 10 -10 Q18 -6 16 4 Z'),
+        P('M0 -10 Q10 -20 24 -24 Q20 -14 10 -10 Q18 -6 16 4 L0 4 Z', 'dark'), C(-24, -24, 2.8, 'light'), C(24, -24, 2.8, 'light'), P('M-17 1 L17 1 L17 5 L-17 5 Z', 'light')] },
+      body: () => [ROBE(), P('M42 72 L42 100 L72 100 Q70 76 42 72 Z', 'dark')],
+      gear: () => ({ over: [P('M12 54 Q12 24 34 16', 'pale'), P('M50 14 Q72 22 72 54', 'pale'), C(12, 44, 4.2, 'light'), C(30, 12, 4.2, 'accent'), C(66, 20, 4.2, 'main')], paws: [[12, 62], [72, 62]] }) },
+    { id: 'vampire', mood: 'smug', pal: { main: '#2b2633', light: '#efe8e0', dark: '#1e1a24', accent: '#b02a3a', x1: '#e7c06a' },
+      body: () => [ROBE('dark'), P('M22 76 Q14 60 18 46 Q26 60 36 70 Z', 'accent'), P('M62 76 Q70 60 66 46 Q58 60 48 70 Z', 'accent'), P('M34 72 L42 86 L50 72 Q42 77 34 72 Z', 'light')],
+      gear: () => ({ under: [P('M8 70 Q-2 86 2 100 L82 100 Q86 86 76 70 Q60 84 42 84 Q24 84 8 70 Z', 'dark'), P('M10 74 Q4 88 6 100 L78 100 Q80 88 74 74 Q58 88 42 88 Q26 88 10 74 Z', 'accent')],
+        over: [P('M6 66 L2 60 M78 66 L82 60', 'line')], paws: [[8, 70], [76, 70]] }) },
+    { id: 'dragonrider', mood: 'smug', pal: { main: '#4a8a4a', light: '#c8e8a0', dark: '#2a5a2a', accent: '#e07a3a', x1: '#8a5a34' },
+      top: { h: 10, s: () => [P('M-17 6 Q-17 -12 0 -12 Q17 -12 17 6 Z', 'x1'), C(-7, 0, 5, 'dark'), C(7, 0, 5, 'dark'), C(-7, 0, 3.4, 'lens'), C(7, 0, 3.4, 'lens')] },
+      gear: () => ({ under: [P('M14 84 Q0 60 2 40 Q10 50 16 46 Q16 58 22 56 Q22 68 28 76 Z', 'light'), L('M4 46 Q12 62 22 76 M16 50 Q18 64 24 72')],
+        over: [P('M4 100 Q6 84 30 84 L70 82 Q86 80 88 70 L94 74 Q92 90 74 94 L60 100 Z'), P('M10 100 Q14 92 40 92 L70 90 Q60 98 50 100 Z', 'light'),
+          P('M84 72 Q82 60 90 56 Q98 58 98 66 Q98 74 90 76 Z'), P('M88 57 L86 48 L91 55 Z', 'accent'), P('M94 58 L96 49 L97 58 Z', 'accent'), C(92, 63, 1.8, 'eye'), P('M96 70 l3 1', 'line'),
+          P('M8 92 L2 86 L10 88 Z', 'accent'), P('M34 86 L36 81 L40 85 L43 80 L46 84 L49 80 L52 84 Z', 'accent'), L('M36 86 Q60 76 88 68 M52 85 Q70 78 88 68')],
+        paws: [[36, 86], [52, 85]] }) },
+    { id: 'blacksmith', mood: 'grumpy', pal: { main: '#6a4a3a', light: '#c8ccd6', dark: '#2a2a2e', accent: '#ff9a3a', x1: '#7a522e' },
+      top: { h: 6, s: () => [P('M-18 0 L18 0 L18 5 L-18 5 Z', 'dark'), P('M14 1 Q22 0 24 6 Q18 6 16 5 Z', 'dark')] },
+      body: () => [P('M22 100 L24 76 Q42 80 60 76 L62 100 Z', 'x1'), P('M24 76 L20 70 M60 76 L64 70', 'line')],
+      gear: () => ({ over: [P('M44 88 L84 88 Q86 92 80 92 L74 92 L72 98 L78 100 L50 100 L56 98 L54 92 Q46 92 44 88 Z', 'dark'), E(64, 85, 4, 2, 'accent'),
+        put(77, 64, 24, 1, [bar(0, 6, 0, -20, 2.6, 'x1'), P('M-7 -28 L7 -28 L7 -20 L-7 -20 Z', 'light')]),
+        P('M58 80 l-4 -5 M64 78 l0 -6 M70 80 l4 -5', 'fx'), C(54, 74, 0.9, 'gold'), C(73, 73, 0.9, 'gold')], paws: [[77, 64], [46, 88]] }) },
+    { id: 'tamer', mood: 'smug', pal: { main: '#a8283a', light: '#f4d35e', dark: '#1a1a24', accent: '#e07a3a', x1: '#6a4a2a' },
+      top: { h: 26, s: () => [E(0, 2, 20, 4, 'dark'), P('M-12 2 L-12 -22 L12 -22 L12 2 Z', 'dark'), P('M-12 -6 L12 -6 L12 -1 L-12 -1 Z')] },
+      body: () => [ROBE(), C(36, 82, 1.6, 'light'), C(36, 90, 1.6, 'light'), C(48, 82, 1.6, 'light'), C(48, 90, 1.6, 'light')],
+      gear: () => ({ over: [bar(75, 82, 80, 66, 3, 'x1'), P('M80 66 Q92 40 74 30 Q60 24 66 10', 'line'), P('M62 8 l-4 -3 M66 4 l0 -4 M70 7 l4 -3', 'fx'),
+        P('M4 100 Q2 86 12 82 Q20 80 26 86 Q30 94 28 100 Z', 'accent'), P('M8 84 L6 76 L12 82 Z', 'accent'), P('M20 82 L24 75 L24 84 Z', 'accent'), C(12, 89, 1.5, 'eye'), C(21, 89, 1.5, 'eye'),
+        P('M13 94 L16 97 L19 94', 'line')], paws: [[75, 82], LP] }) },
+    { id: 'bomber', mood: 'sly', pal: { main: '#6a5a3a', light: '#ffd36a', dark: '#2a2a33', accent: '#ff7a2a', x1: '#c8a06a' },
+      top: { h: 8, s: () => [P('M-18 -2 L18 -2 L18 2 L-18 2 Z', 'dark'), C(-7, 0, 6, 'x1'), C(7, 0, 6, 'x1'), C(-7, 0, 4, 'lens'), C(7, 0, 4, 'lens')] },
+      gear: () => ({ over: [C(42, 87, 13, 'dark'), E(37, 82, 3.4, 4.4, 'light'), P('M38 75 L46 75 L46 79 L38 79 Z', 'x1'), P('M42 75 Q44 68 52 70 Q58 72 60 66', 'line'),
+        C(61, 64, 4, 'glow'), sparkle(61, 64, 1.1), sparkle(67, 58, 0.5)], paws: [[28, 90], [56, 90]] }) },
+  ];
+  const CLASS_NAMES = {
+    warrior: ['Warrior', 'Krieger-'], knight: ['Knight', 'Ritter-'], paladin: ['Paladin', 'Paladin-'], barbarian: ['Barbarian', 'Barbaren-'], berserker: ['Berserker', 'Berserker-'],
+    gladiator: ['Gladiator', 'Gladiatoren-'], samurai: ['Samurai', 'Samurai-'], fencer: ['Fencer', 'Fechter-'], valkyrie: ['Valkyrie', 'Walküren-'],
+    pirate: ['Pirate', 'Piraten-'], monk: ['Monk', 'Mönchs-'], ninja: ['Ninja', 'Ninja-'], rogue: ['Rogue', 'Schurken-'], thief: ['Thief', 'Diebes-'],
+    archer: ['Archer', 'Bogenschützen-'], hunter: ['Hunter', 'Jäger-'], king: ['King', 'Königs-'], wizard: ['Wizard', 'Zauberer-'], witch: ['Witch', 'Hexen-'],
+    necromancer: ['Necromancer', 'Nekromanten-'], pyromancer: ['Pyromancer', 'Feuermagier-'], cryomancer: ['Cryomancer', 'Eismagier-'],
+    stormcaller: ['Stormcaller', 'Sturmmagier-'], druid: ['Druid', 'Druiden-'], seer: ['Seer', 'Seher-'], alchemist: ['Alchemist', 'Alchemisten-'],
+    bard: ['Bard', 'Barden-'], cleric: ['Cleric', 'Priester-'], healer: ['Healer', 'Heiler-'], summoner: ['Summoner', 'Beschwörer-'], shaman: ['Shaman', 'Schamanen-'],
+    chronomancer: ['Chronomancer', 'Zeitmagier-'], astrologer: ['Astrologer', 'Sterndeuter-'], scholar: ['Scholar', 'Gelehrten-'], jester: ['Jester', 'Narren-'],
+    vampire: ['Vampire', 'Vampir-'], dragonrider: ['Dragonrider', 'Drachenreiter-'], blacksmith: ['Blacksmith', 'Schmiede-'], tamer: ['Tamer', 'Bändiger-'],
+    bomber: ['Bomber', 'Sprengmeister-'],
+  };
 
   // ---------- how a thing is used
   // A use places the thing where the animal actually does something with it (eats it, plays it,
@@ -1108,6 +1451,22 @@
     woodpecker: ['Woodpecker', 'Specht'],
     yak: ['Yak', 'Yak'],
     zebra: ['Zebra', 'Zebra'],
+    mosquito: ['Mosquito', 'Moskito'],
+    cat: ['Cat', 'Katze'],
+    dog: ['Dog', 'Hund'],
+    fox: ['Fox', 'Fuchs'],
+    rabbit: ['Rabbit', 'Hase'],
+    mouse: ['Mouse', 'Maus'],
+    lion: ['Lion', 'Löwe'],
+    tiger: ['Tiger', 'Tiger'],
+    horse: ['Horse', 'Pferd'],
+    goat: ['Goat', 'Ziege'],
+    penguin: ['Penguin', 'Pinguin'],
+    shark: ['Shark', 'Hai'],
+    elephant: ['Elephant', 'Elefant'],
+    monkey: ['Monkey', 'Affe'],
+    eagle: ['Eagle', 'Adler'],
+    boar: ['Boar', 'Wildschwein'],
   };
   const THING_NAMES = {
     balloon: ['Balloon', 'Luftballon'],
@@ -1231,15 +1590,42 @@
     'wombat-muffin', 'woodpecker-hairbrush', 'yak-cactus', 'yak-pumpkin', 'yak-trombone', 'yak-ukulele',
     'zebra-teapot', 'zebra-umbrella',
   ];
+  // The 100 fantasy combinations, drawn by lot: 40 classes with two or three animals each; the 16
+  // animals that came with them twice each, the others at most once (the Necromancer Cow and the
+  // Warrior Mosquito were wished for).
+  const FANTASY = [
+    'mosquito-warrior', 'rabbit-warrior', 'mosquito-knight', 'goat-knight', 'eagle-paladin',
+    'tiger-paladin', 'goat-barbarian', 'elephant-barbarian', 'fox-berserker', 'tiger-berserker',
+    'dog-berserker', 'cat-gladiator', 'elephant-gladiator', 'mouse-samurai', 'monkey-samurai',
+    'penguin-samurai', 'horse-fencer', 'dog-fencer', 'rabbit-fencer', 'horse-valkyrie',
+    'lion-valkyrie', 'penguin-pirate', 'eagle-pirate', 'boar-pirate', 'boar-monk',
+    'monkey-monk', 'shark-ninja', 'lion-ninja', 'shark-rogue', 'fox-rogue',
+    'cat-thief', 'mouse-thief', 'pelican-thief', 'manatee-archer', 'mongoose-archer',
+    'dolphin-hunter', 'llama-hunter', 'ladybug-king', 'owl-king', 'starfish-king',
+    'caterpillar-wizard', 'octopus-wizard', 'magpie-wizard', 'crab-witch', 'zebra-witch',
+    'cow-necromancer', 'bumblebee-necromancer', 'frog-necromancer', 'crocodile-pyromancer', 'peacock-pyromancer',
+    'jellyfish-cryomancer', 'capybara-cryomancer', 'raccoon-stormcaller', 'duck-stormcaller', 'hummingbird-stormcaller',
+    'chicken-druid', 'toad-druid', 'tortoise-seer', 'lobster-seer', 'shrimp-seer',
+    'walrus-alchemist', 'beetle-alchemist', 'lynx-bard', 'bat-bard', 'squirrel-cleric',
+    'cricket-cleric', 'panda-cleric', 'rhino-healer', 'bear-healer', 'moose-healer',
+    'meerkat-summoner', 'snail-summoner', 'donkey-summoner', 'tapir-shaman', 'mole-shaman',
+    'yak-shaman', 'ostrich-chronomancer', 'hedgehog-chronomancer', 'narwhal-chronomancer', 'anteater-astrologer',
+    'gecko-astrologer', 'turkey-astrologer', 'kiwi-scholar', 'sloth-scholar', 'firefly-jester',
+    'sheep-jester', 'chinchilla-jester', 'moth-vampire', 'toucan-vampire', 'koala-vampire',
+    'axolotl-dragonrider', 'crow-dragonrider', 'platypus-blacksmith', 'badger-blacksmith', 'pufferfish-blacksmith',
+    'seal-tamer', 'wolf-tamer', 'bison-tamer', 'wombat-bomber', 'hamster-bomber',
+  ];
 
   const byId = (list) => Object.fromEntries(list.map((x) => [x.id, x]));
   const A = byId(ANIMALS);
   const I = byId(ITEMS);
-  const LIST = COMBOS.map((id) => {
+  const CL = byId(CLASSES);
+  const ALL = [...COMBOS, ...FANTASY];
+  const LIST = ALL.map((id) => {
     const [animal, item] = id.split('-');
-    return { id, animal, item };
+    return CL[item] ? { id, animal, cls: item } : { id, animal, item };
   });
-  const IDS = new Set(COMBOS);
+  const IDS = new Set(ALL);
 
   // A dark jewel tone per avatar, like the app's own background, picked from its id.
   const TONES = ['#3b1822', '#0f3036', '#171c38', '#18301f', '#2d1838', '#33200f', '#1d2734', '#3a2c10', '#26122a', '#10292a'];
@@ -1303,7 +1689,8 @@
     return out;
   }
   // f: how far the lid comes down (0 open … 1 shut); m: its slant (positive = lower towards the nose).
-  const MOODS = { sly: { f: 0.5, m: 0 }, smug: { f: 0.46, m: -0.32 }, grumpy: { f: 0.42, m: 0.5, brow: 1 }, wary: { f: 0.18, m: 0, brow: 2 }, sleepy: { f: 0.88, m: 0, lash: 1 } };
+  const MOODS = { sly: { f: 0.5, m: 0 }, smug: { f: 0.46, m: -0.32 }, grumpy: { f: 0.42, m: 0.5, brow: 1 }, wary: { f: 0.18, m: 0, brow: 2 }, sleepy: { f: 0.88, m: 0, lash: 1 },
+    hurt: { f: 0.34, m: -0.42, brow: 2 } };
   const MOOD_ROLL = ['sly', 'smug', 'grumpy', 'wary'];
   const f2 = (v) => +v.toFixed(2);
   function lids(eyes, mood) {
@@ -1354,27 +1741,44 @@
     switch (mood) {
       case 'grumpy': return `M${x0} ${y + 1.6} Q${cx} ${y - 1.2} ${x1} ${y + 1.6}`;
       case 'sleepy': return `M${f2(cx - w * 0.5)} ${y + 1} Q${cx} ${y + 1.8} ${f2(cx + w * 0.5)} ${y + 1}`;
-      case 'wary': return `M${x0} ${y + 1} q${f2(w / 2)} -1.6 ${f2(w)} 0 q${f2(w / 2)} 1.6 ${f2(w)} 0`;
+      case 'wary': case 'hurt': return `M${x0} ${y + 1} q${f2(w / 2)} -1.6 ${f2(w)} 0 q${f2(w / 2)} 1.6 ${f2(w)} 0`;
       default: return `M${x0} ${y + 0.6} Q${cx} ${y + 1.8} ${x1} ${y - 1.8} M${x1 - 0.4} ${y - 2.8} l1.2 1.6`;
     }
   }
 
   // The layers of one avatar: under (behind the animal), the animal (with worn things slotted in
   // after its body), its lids and brows, over (in front) and the paws on top. Each entry is [shape, palette].
+  const PLAIN = new Set([BODY()[1].d, NECKBODY()[1].d]);
   function compose(id) {
     if (!IDS.has(id)) return null;
     const [aid, iid] = id.split('-');
     const a = A[aid];
-    const t = I[iid];
+    const t = I[iid] || (CL[iid] && { ...CL[iid], kind: 'class' });
     if (!a || !t) return null;
     const head = a.head || [42, 48, 22, 20];
     const eyes = eyesOf(a);
     const anchors = { head, top: a.top || [42, 28], neck: a.neck || 69, mouth: a.mouth || [42, 61], eyes, tid: iid };
-    const ap = a.pal, tp = t.pal;
+    const ap = a.pal, tp = t.pals ? t.pals[hashOf(id) % t.pals.length] : t.pal;
     let under = [], over = [], worn = [], paws = [];
     let mood = MOOD[iid] || MOOD_ROLL[hashOf(aid) % MOOD_ROLL.length];
-    const use = USE[iid];
-    if (use) {
+    const use = t.kind === 'class' ? null : USE[iid];
+    if (t.kind === 'class') {
+      // A class: hat, glasses or mask, necklace, robe (only over the plain body) and its gear.
+      mood = t.mood || mood;
+      if (t.top) {
+        const s = clamp(head[2] / 22, 0.65, 0.95);
+        let y = Math.max(anchors.top[1], (t.top.h || 0) * s + 2);
+        if (eyes.length) y = Math.min(y, Math.min(...eyes.map((e) => e.cy - e.ry)) - 6 * s - 1);
+        over.push(G(`translate(${anchors.top[0]} ${y.toFixed(1)}) scale(${s.toFixed(2)})`, t.top.s(anchors)));
+      }
+      if (t.face) over.unshift(...t.face(anchors));
+      if (t.neck) over.push(G(`translate(42 ${anchors.neck}) scale(${clamp(head[2] / 22, 0.75, 1.1).toFixed(2)})`, t.neck(anchors)));
+      const g = t.gear ? t.gear(anchors) : {};
+      under.push(...(g.under || []));
+      over.push(...(g.over || []));
+      paws = g.paws || [];
+      if (t.body && PLAIN.has(a.shapes[0][1].d)) worn = t.body(anchors);
+    } else if (use) {
       const u = use(anchors);
       under = u.under || [];
       over = u.over || [];
@@ -1406,7 +1810,72 @@
     const animal = [...a.shapes.slice(0, cut).map((s) => [s, ap]), ...worn.map((s) => [s, tp]), ...a.shapes.slice(cut).map((s) => [s, ap])];
     const face = lids(eyes, mood).map((s) => [s, ap]);
     const pawShapes = paws.flatMap(([x, y]) => PAWS[a.paw || 'paw'](x, y, a.pawRole || 'main')).map((s) => [s, ap]);
-    return { a, t, head, anchors, mood, bg: bgOf(id), under: under.map((s) => [s, tp]), animal, face, over: over.map((s) => [s, tp]), paws: pawShapes };
+    return { id, a, t, head, anchors, mood, bg: bgOf(id), under: under.map((s) => [s, tp]), animal, face, over: over.map((s) => [s, tp]), paws: pawShapes };
+  }
+
+  // ---------- hurt
+  // Below 30 % life an avatar looks battered: a bandage round the head or a bump with a plaster, a
+  // black eye or a plaster on the cheek, dizzy stars or a sweat drop, and a worried face. Which of
+  // them, the avatar's id decides. Drawn from the head and eye positions, so it fits every animal.
+  const HURT = { main: '#f3ecdc', light: '#e9b48a', dark: '#b89a7a', accent: '#9ad0f0', x1: '#b3172b' };
+  // A trickle of blood running down from x/y, ending in a drop.
+  const trickle = (x, y, n = 10) => [P(`M${f2(x - 1.7)} ${f2(y)} Q${f2(x - 2.1)} ${f2(y + n * 0.6)} ${f2(x - 0.4)} ${f2(y + n)} Q${f2(x + 1.9)} ${f2(y + n * 0.5)} ${f2(x + 1.7)} ${f2(y)} Z`, 'x1'),
+    P(`M${f2(x - 0.4)} ${f2(y + n - 1)} Q${f2(x - 2.4)} ${f2(y + n + 2.6)} ${f2(x - 0.4)} ${f2(y + n + 3.4)} Q${f2(x + 1.6)} ${f2(y + n + 2.6)} ${f2(x - 0.4)} ${f2(y + n - 1)} Z`, 'x1')];
+  const plaster = (x, y, deg, k = 1.3) => G(`translate(${f2(x)} ${f2(y)}) rotate(${deg}) scale(${k})`, [P('M-5.5 -1.7 L5.5 -1.7 L5.5 1.7 L-5.5 1.7 Z', 'light'),
+    P('M-1.7 -5.5 L1.7 -5.5 L1.7 5.5 L-1.7 5.5 Z', 'light'), C(-0.6, -0.6, 0.35, 'dark'), C(0.6, 0.6, 0.35, 'dark')]);
+  function hurt(c) {
+    const [hx, hy, rx, ry] = c.head;
+    const eyes = c.anchors.eyes;
+    const h = hashOf(c.id);
+    const eyeTop = eyes.length ? Math.min(...eyes.map((e) => e.cy - e.ry)) : hy - ry * 0.3;
+    const head = [], top = [], clip = [];
+    const crown = Math.min(hy - ry, eyeTop - 3); // the top of the head, above the eyes also for eyes on stalks
+    const nearEye = (x, y, d) => eyes.some((e) => Math.hypot((x - e.cx) / (e.rx + d), (y - e.cy) / (e.ry + d)) < 1);
+    // A bandage round the head above the eyes, cut to the head, with its knot at the side; where the eyes
+    // sit too high for it, a bump with a plaster instead.
+    const y2 = eyeTop - 2;
+    const y1 = Math.max(hy - ry + 1, eyeTop - 10);
+    if (y2 - y1 >= 4.5 && !(h % 3 === 0)) {
+      const x0 = hx - rx - 3, x1 = hx + rx + 3;
+      clip.push(['g', { 'clip-path': `url(#vlh-${c.id})` }, [P(`M${f2(x0)} ${f2(y1 + 1.5)} L${f2(x1)} ${f2(y1 - 1.5)} L${f2(x1)} ${f2(y2 - 1.5)} L${f2(x0)} ${f2(y2 + 1.5)} Z`),
+        L(`M${f2(hx - rx * 0.4)} ${f2(y1 + 1.2)} l1.6 ${f2(y2 - y1 - 1)} M${f2(hx + rx * 0.2)} ${f2(y1 + 0.4)} l1.6 ${f2(y2 - y1 - 1)}`),
+        E(f2(hx - rx * 0.62), f2((y1 + y2) / 2), 3.4, f2((y2 - y1) * 0.34), 'x1'), E(f2(hx - rx * 0.62 + 3), f2((y1 + y2) / 2 + 0.8), 1.4, 1, 'x1')]]);
+      const kx = hx + rx * 0.86, ky = (y1 + y2) / 2 - 1.4;
+      head.push(P(`M${f2(kx)} ${f2(ky)} q8 -6 11 -1 q-5 1 -10 3 Z`), P(`M${f2(kx)} ${f2(ky + 1)} q9 1 9 7 q-4 -2 -9 -5 Z`), C(kx, ky + 0.4, 2.2));
+    } else {
+      const bx = hx - rx * 0.4, by = crown + 1;
+      head.push(['ellipse', { cx: f2(bx), cy: f2(by), rx: 4.5, ry: 3.6 }, 'bump'], plaster(bx, by - 1.5, 25, 1));
+    }
+    // Blood: a trickle down the side of the head, clear of the eyes, and a few drops below.
+    let tx = hx - rx * 0.72;
+    const ty = h % 3 === 0 || y2 - y1 < 4.5 ? crown + 4 : y2;
+    for (let i = 0; i < 6 && eyes.some((e) => Math.abs(tx - e.cx) < e.rx + 3 && ty + 14 > e.cy - e.ry); i++) tx -= 1.5;
+    head.push(...trickle(tx, ty, 9 + (h % 4)));
+    top.push(E(24, 97, 2.4, 1.2, 'x1'), E(30, 99, 1.4, 0.8, 'x1'), C(20, 94, 0.9, 'x1'));
+    // A black eye, or a plaster on the cheek (moved down while it would touch an eye).
+    // It sits on the outer cheek and moves outwards, never onto the mouth or the snout.
+    const [mx, my] = c.anchors.mouth || [hx, hy + ry * 0.5];
+    const clear = (x, y) => !nearEye(x, y, 6) && Math.hypot((x - mx) / 13, (y - my) / 9) >= 1;
+    const cheek = (side) => {
+      let x = hx + side * rx * 0.62, y = hy + ry * 0.12;
+      for (let i = 0; i < 10 && !clear(x, y); i++) x += side * 1.2;
+      return clear(x, y) && Math.abs(x - hx) <= rx + 1 ? plaster(x, y, side < 0 ? -20 : 18, 1.1) : null;
+    };
+    const right = eyes.filter((e) => e.cx >= hx).sort((p, q) => q.cx - p.cx)[0] || eyes[0];
+    if (right && (h >> 1) % 3) top.push(E(right.cx, right.cy, f2(right.rx + 2.2), f2(right.ry + 2.2), 'bruise'));
+    else top.push(cheek(1) || E(right ? right.cx : hx, right ? right.cy : hy, 5, 5, 'bruise'));
+    if ((h >> 2) % 2) { const pl = cheek(-1); if (pl) top.push(pl); }
+    // Dizzy stars over the head, and sometimes a sweat drop at its side.
+    const sy = crown - 6;
+    top.push(E(hx, sy, f2(rx * 0.85), 3.2, 'pale'), P(star(hx - rx * 0.72, sy + 1.2, 4, 1.7), 'gold'), P(star(hx + rx * 0.25, sy - 2.8, 3.4, 1.4), 'gold'),
+      P(star(hx + rx * 0.82, sy + 1.6, 3, 1.3), 'gold'));
+    if ((h >> 3) % 2) {
+      const dx = hx + rx + 2, dy = hy - ry * 0.2;
+      top.push(P(`M${f2(dx)} ${f2(dy - 5.5)} Q${f2(dx + 3.6)} ${f2(dy)} ${f2(dx)} ${f2(dy + 2.4)} Q${f2(dx - 3.6)} ${f2(dy)} ${f2(dx)} ${f2(dy - 5.5)} Z`, 'accent'));
+    }
+    const def = `<defs><clipPath id="vlh-${c.id}"><ellipse cx="${hx}" cy="${hy}" rx="${rx + 1}" ry="${ry + 1}"/></clipPath></defs>`;
+    return { head: [...clip, ...head].map((s) => [s, s[2] === 'bump' ? c.a.pal : HURT]).map(([s, pal]) => (s[2] === 'bump' ? [[s[0], s[1], 'main'], pal] : [s, pal])),
+      top: top.map((s) => [s, HURT]), face: lids(eyes, 'hurt').map((s) => [s, c.a.pal]), def };
   }
 
   // ---------- rendering
@@ -1435,7 +1904,7 @@
     }
     if (layer === 'ink') {
       switch (role) {
-        case 'glow': case 'blush': case 'dust': case 'pale': case 'fx': return '';
+        case 'glow': case 'blush': case 'dust': case 'pale': case 'fx': case 'bruise': return '';
         case 'bubble': return `<${tag} ${a} fill="none" stroke="#e8f4ff" stroke-width=".7" opacity=".85"/>`;
         case 'eye': case 'nose': {
           let s = `<${tag} ${a} fill="${INK}"/>`;
@@ -1452,6 +1921,7 @@
     switch (role) {
       case 'line': case 'eye': case 'nose': case 'smile': case 'brow': case 'blush': case 'bubble': return '';
       case 'fx': return `<${tag} ${a} fill="none" stroke="${GOLD}" stroke-width="1.2" ${ROUND} opacity=".9"/>`;
+      case 'bruise': return `<${tag} ${a} fill="#6a3a8a" opacity=".3"/><${tag} ${a} fill="none" stroke="#5a2a7a" stroke-width="3" opacity=".8"/>`;
       case 'pale': return `<${tag} ${a} fill="none" stroke="#d8e6ee" stroke-width="1" ${ROUND} opacity=".7"/>`;
       case 'dust': return `<${tag} ${a} fill="#d9cbb0" opacity=".3"/>`;
       case 'lens': return `<${tag} ${a} fill="#d6f0fa" opacity=".28"/>`;
@@ -1469,7 +1939,7 @@
     }
   }
   // The outline of the whole figure in one colour, for the rim light and the cast shadow.
-  const NOSIL = new Set(['line', 'eye', 'nose', 'glow', 'blush', 'smile', 'fx', 'pale', 'bubble', 'dust', 'brow', 'lens']);
+  const NOSIL = new Set(['line', 'eye', 'nose', 'glow', 'blush', 'smile', 'fx', 'pale', 'bubble', 'dust', 'brow', 'lens', 'bruise']);
   function silhouette(shape, col) {
     const [tag, at, role] = shape;
     if (tag === 'g') return `<g ${attrs(at)}>${role.map((s) => silhouette(s, col)).join('')}</g>`;
@@ -1536,17 +2006,21 @@
     }
   }
 
-  function avatarBody(id) {
+  // gear = false leaves out the thing, the class's gear and the hurt marks (for the overlap check).
+  function avatarBody(id, isHurt = false, gear = true) {
     const c = compose(id);
     if (!c) return null;
-    const all = [...c.under, ...c.animal, ...c.face, ...c.over, ...c.paws];
+    if (!gear) { c.under = []; c.over = []; c.paws = []; isHurt = false; }
+    const h = isHurt ? hurt(c) : null;
+    const all = h ? [...c.under, ...c.animal, ...h.face, ...h.head, ...c.over, ...c.paws, ...h.top] : [...c.under, ...c.animal, ...c.face, ...c.over, ...c.paws];
     // Each shape gets its colour, then its ink, so outlines behind a shape stay hidden.
     const one = ([s, pal]) => paintAvatar(s, pal, c.bg, 'fill', c.mood) + paintAvatar(s, pal, c.bg, 'ink', c.mood);
     const sil = all.map(([s]) => silhouette(s, '#000')).join('');
     const rim = all.map(([s]) => silhouette(s, GOLD)).join('');
-    const layered = `<g filter="url(#vlp-wash)"><g transform="translate(1.8 2)" fill="#000" opacity=".4">${sil}</g>` +
+    // A hurt figure leans a little, as if it had just been hit.
+    const layered = `<g filter="url(#vlp-wash)"${h ? ' transform="rotate(-6 44 96)"' : ''}><g transform="translate(1.8 2)" fill="#000" opacity=".4">${sil}</g>` +
       `<g transform="translate(-1 -1.1)" fill="${GOLD}" opacity=".85">${rim}</g>${all.map(one).join('')}</g>`;
-    return PAINT_DEFS + background(id, c.bg) + layered;
+    return PAINT_DEFS + (h ? h.def : '') + background(id, c.bg) + layered;
   }
 
   // German names join animal and thing with the word that fits: "Truthahn in Badewanne".
@@ -1555,31 +2029,40 @@
     if (!IDS.has(String(id))) return '';
     const [aid, iid] = String(id).split('-');
     const a = ANIMAL_NAMES[aid];
+    if (CLASS_NAMES[iid]) return lang === 'de' ? CLASS_NAMES[iid][1] + a[1] : `${CLASS_NAMES[iid][0]} ${a[0]}`;
     const t = THING_NAMES[iid];
     return lang === 'de' ? `${a[1]} ${PREP[iid] || 'mit'} ${t[1]}` : `${t[0]} ${a[0]}`;
   };
   // Case-insensitive, with ß and ss treated alike ("STRAUSS" is "Strauß").
   const fold = (s) => String(s || '').trim().toLowerCase().replace(/ß/g, 'ss');
   const byLowerName = new Map();
-  for (const id of COMBOS) for (const lang of ['en', 'de']) byLowerName.set(fold(name(id, lang)), id);
+  for (const id of ALL) for (const lang of ['en', 'de']) byLowerName.set(fold(name(id, lang)), id);
 
   const cache = {};
   const AV = {
     animals: ANIMALS.map(({ id }) => ({ id, en: ANIMAL_NAMES[id][0], de: ANIMAL_NAMES[id][1] })),
     items: ITEMS.map(({ id, kind }) => ({ id, kind, en: THING_NAMES[id][0], de: THING_NAMES[id][1] })),
+    classes: CLASSES.map(({ id }) => ({ id, en: CLASS_NAMES[id][0], de: CLASS_NAMES[id][1] })),
     list: LIST,
-    ids: COMBOS.slice(),
+    ids: ALL.slice(),
     // The player name for an avatar id: "Umbrella Parrot" / "Papagei unter Regenschirm".
     name,
     // The avatar id whose name this is (in either language), or null.
     byName: (n) => byLowerName.get(fold(n)) || null,
-    // Complete SVG for an avatar id; unknown ids get a neutral placeholder.
-    svg(id) {
-      if (cache[id]) return cache[id];
-      const body = avatarBody(String(id)) ||
+    // Complete SVG for an avatar id; unknown ids get a neutral placeholder. hurt: the battered picture
+    // for low life.
+    svg(id, { hurt: isHurt = false, gear = true } = {}) {
+      const key = `${id}${isHurt ? ':hurt' : ''}${gear ? '' : ':bare'}`;
+      if (cache[key]) return cache[key];
+      const body = avatarBody(String(id), isHurt, gear) ||
         '<rect width="100" height="100" fill="#3a4152"/><circle cx="50" cy="40" r="16" fill="#8a93a6"/><ellipse cx="50" cy="90" rx="30" ry="22" fill="#8a93a6"/>';
-      cache[id] = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${body}</svg>`;
-      return cache[id];
+      cache[key] = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${body}</svg>`;
+      return cache[key];
+    },
+    // Where the eyes and the mouth are: { eyes: [{ cx, cy, rx, ry }], mouth: [x, y], head } (for the tests).
+    face(id) {
+      const c = compose(String(id));
+      return c ? { eyes: c.anchors.eyes.map(({ cx, cy, rx, ry }) => ({ cx, cy, rx, ry })), mouth: c.anchors.mouth, head: c.head } : null;
     },
     // The same drawing as a pencil sketch with construction lines (for the design sketches).
     // Needs the filter #vl-pencil and the pattern #vl-hatch defined once on the page (AV.sketchDefs).

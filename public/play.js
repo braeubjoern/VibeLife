@@ -38,6 +38,7 @@
   function show(id) {
     const changed = $(id).classList.contains('hidden');
     screens.forEach((s) => $(s).classList.toggle('hidden', s !== id));
+    if (id !== 'gameScreen') resetAttack(); // sheet and dialog belong to the game screen
     if (changed) window.scrollTo(0, 0); // a new screen starts at the top
   }
 
@@ -354,10 +355,7 @@
     show('gameScreen');
     const hex = VL.colorHex(state, p.color);
     setTheme(hex);
-    $('gName').innerHTML = `<span class="g-av">${VLAvatars.svg(p.avatar)}</span><span class="g-name-text">${VL.esc(p.name)}</span>`;
-    const starter = state.players.find((o) => o.id === state.startPlayerId);
-    $('gStart').textContent = !starter ? '' : starter.id === p.id ? t('game.youStart') : t('game.start', { name: starter.name });
-    $('gStart').classList.toggle('me', !!starter && starter.id === p.id);
+    $('gName').innerHTML = `<span class="g-av">${VL.avatarSvg(state, p)}</span><span class="g-name-text">${VL.esc(p.name)}</span>`;
 
     const lifeEl = $('gLife');
     lifeEl.textContent = p.life;
@@ -368,6 +366,7 @@
     }
     lastLife = p.life;
     $('gDead').classList.toggle('hidden', !VL.isDead(p, state));
+    $('gDead').textContent = VL.outLabel(p);
 
     const win = VL.winner(state);
     const iWon = !!win && win.players.some((o) => o.id === p.id);
@@ -391,7 +390,7 @@
       const oh = VL.colorHex(state, o.color);
       const cls = ['ov-chip', o.id === p.id ? 'me' : '', VL.isDead(o, state) ? 'dead' : '', o.id === state.startPlayerId ? 'start' : '', active && active.id === o.id ? 'active' : ''].join(' ');
       return `<div class="${cls}" style="--oc:${oh};--ot:${VL.textOn(oh)}">
-        <span class="ov-name">${teams && o.team ? `<b class="ov-team">T${o.team}</b>` : ''}${o.id === state.startPlayerId ? '★ ' : ''}${VL.esc(o.name)}</span>
+        <span class="ov-name">${teams && o.team ? `<b class="ov-team">T${o.team}</b>` : ''}${o.id === state.startPlayerId ? `<span title="${t('tile.start')}">★</span> ` : ''}${VL.esc(o.name)}</span>
         <span class="ov-life">${o.life}</span>
       </div>`;
     }).join('');
@@ -402,9 +401,11 @@
     });
     renderCounters(p);
     syncUndo();
+    syncAttack(p);
+    syncDrain(p);
     const mkHtml = VL.markersHtml(state, p);
     if ($('gMk').dataset.html !== mkHtml) { $('gMk').dataset.html = mkHtml; $('gMk').innerHTML = mkHtml; }
-    const maxCmd = Math.max(0, ...Object.values(p.cmd));
+    const maxCmd = Math.max(0, ...VL.cmdValues(p));
     $('gCmdMax').textContent = maxCmd ? t('game.cmdMax', { n: maxCmd }) : '';
     $('gCmdMax').classList.toggle('lethal', maxCmd >= 21);
     $('gCmdHint').textContent = t(state.settings.cmdAffectsLife ? 'game.cmdHintLife' : 'game.cmdHint')
@@ -436,8 +437,10 @@
     const p = state && me();
     const e = p && state.phase === 'running' ? VL.undoEntry(state, p.id, Date.now() + clockOffset, undone) : null;
     $('undoBtn').classList.toggle('off', !e);
+    // The block dialog covers the button: it carries its own Undo while one is possible.
+    if (!!e !== blkUndo && !$('blkBox').classList.contains('hidden')) syncAttack(me());
   }
-  $('undoBtn').onclick = () => {
+  function doUndo() {
     const e = VL.undoEntry(state, me().id, Date.now() + clockOffset, undone);
     buzz();
     socket.emit('player:undo', {}, (r) => {
@@ -447,7 +450,8 @@
       }
       syncUndo();
     });
-  };
+  }
+  $('undoBtn').onclick = doUndo;
   setInterval(syncUndo, 250);
   // Dice and coin: the sheet closes after a roll; the latest roll (anyone's) is shown for 5 s.
   const diceSheet = (on) => $('diceSheet').classList.toggle('hidden', !on);
@@ -455,6 +459,7 @@
   $('diceClose').onclick = () => diceSheet(false);
   $('diceCancel').onclick = () => diceSheet(false);
   $('diceSheet').onclick = (e) => { if (e.target === $('diceSheet')) diceSheet(false); };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('diceSheet').classList.contains('hidden')) diceSheet(false); });
   $('diceBtns').addEventListener('click', (e) => {
     const b = e.target.closest('[data-roll]');
     if (!b) return;
@@ -470,11 +475,10 @@
     const btns = VL.diceHtml();
     if ($('diceBtns').dataset.html !== btns) { $('diceBtns').dataset.html = btns; $('diceBtns').innerHTML = btns; }
     const roll = state && state.roll;
-    const live = roll && Date.now() + clockOffset - roll.at < VL.ROLL_LINE_MS;
-    const html = live ? VL.rollText(state, roll).line : '';
+    const html = state ? VL.rollLineHtml(state, roll, Date.now() + clockOffset) : '';
     if ($('diceResult').dataset.html !== html) { $('diceResult').dataset.html = html; $('diceResult').innerHTML = html; }
   }
-  setInterval(syncDice, 250);
+  setInterval(syncDice, 100); // also the pace of the spinning faces
   $('gMk').addEventListener('click', (e) => {
     const b = e.target.closest('.mk-chip');
     if (!b) return;
@@ -488,6 +492,176 @@
       if (r && r.ok) $('ctrName').value = '';
     });
   };
+
+  // ---------- each opponent loses life, conceding
+  let drnForm = null; // the open sheet's form, null = closed
+  function syncDrain(p) {
+    const can = VL.concedeState(p, state) === 'on'; // still in, and the game is not decided
+    $('drnBtn').classList.toggle('hidden', !can);
+    if (!can) drnForm = null;
+    $('drnSheet').classList.toggle('hidden', !drnForm);
+    if (drnForm) { drnForm = VL.drainForm(drnForm); setHtml($('drnCard'), VL.drainSheetHtml(state, p, drnForm)); }
+    const label = VL.concedeLabel(p, state);
+    $('concedeBtn').classList.toggle('hidden', !label);
+    $('concedeBtn').textContent = label;
+  }
+  const closeDrain = () => { drnForm = null; syncDrain(me()); };
+  $('drnBtn').onclick = () => { buzz(); drnForm = {}; $('drnCard').dataset.html = ''; syncDrain(me()); };
+  $('drnSheet').addEventListener('click', (e) => {
+    if (e.target === $('drnSheet')) return closeDrain();
+    const b = e.target.closest('button');
+    if (!b || b.disabled || !drnForm) return;
+    buzz();
+    if (VL.drainTap(drnForm, b.dataset)) return syncDrain(me());
+    if (b.dataset.drnAct === 'cancel') return closeDrain();
+    b.disabled = true;
+    socket.emit('player:drain', { n: drnForm.n, gain: drnForm.gain }, (r) => {
+      if (r && r.ok) return closeDrain();
+      if (drnForm) drnForm.err = I18N.err(r || { error: 'err.notPossible' });
+      $('drnCard').dataset.html = '';
+      syncDrain(me());
+    });
+  });
+  $('concedeBtn').onclick = async () => {
+    const on = !me().conceded;
+    if (on && !(await vlConfirm(t('concede.q'), { ok: t('concede.ok') }))) return;
+    socket.emit('player:concede', { on }, (r) => { if (!(r && r.ok)) showError(I18N.err(r || {})); });
+  };
+
+  // ---------- direct attack
+  // The sheet (attacker) and the dialog (defender) are rebuilt from VL markup; the form objects live here.
+  let atkForm = null; // the open sheet's form, null = closed
+  let blkForm = { id: null }; // the dialog's form for the attack it shows
+  let blkUndo = false; // the dialog shows its own Undo
+  let blkBusy = false; // a confirm is on its way
+  let cancelAsked = 0; // this player's attacks whose defender asks to cancel
+  const attackOn = () => !!state && state.settings.directAttack && state.phase === 'running';
+  // Replaces el's content when it changed and keeps the focus on the same button.
+  function setHtml(el, html) {
+    if (el.dataset.html === html) return;
+    el.dataset.html = html;
+    VL.replaceKeepFocus(el, html);
+  }
+  function showError(msg) {
+    $('undoErr').textContent = msg;
+    setTimeout(() => { $('undoErr').textContent = ''; }, 3000);
+  }
+  // Leaving the game screen: no sheet, no dialog (and no Tab trap from it).
+  function resetAttack() {
+    atkForm = null;
+    drnForm = null;
+    $('drnSheet').classList.add('hidden');
+    blkForm = { id: null };
+    blkBusy = false;
+    $('atkSheet').classList.add('hidden');
+    $('blkBox').classList.add('hidden');
+  }
+  function syncAttack(p) {
+    const on = attackOn() && !!p;
+    // Eliminated players and a finished game take no part (the server refuses and drops their attacks).
+    const canAttack = on && !VL.winner(state) && !VL.isDead(p, state);
+    $('atkBtn').classList.toggle('hidden', !canAttack);
+    setHtml($('atkOut'), on ? VL.attackOutHtml(state, p) : '');
+    // A new request to cancel one of this player's attacks: buzz once.
+    const asked = on ? VL.attacksBy(state, p.id).filter((a) => a.cancel).length : 0;
+    if (asked > cancelAsked) buzz([80, 60, 80]);
+    cancelAsked = asked;
+    // The sheet
+    if (!canAttack) atkForm = null;
+    $('atkSheet').classList.toggle('hidden', !atkForm);
+    if (atkForm) { atkForm = VL.attackForm(state, p, atkForm); setHtml($('atkCard'), VL.attackSheetHtml(state, p, atkForm)); }
+    // The dialog: open attacks on this player, oldest first.
+    const at = on ? VL.attacksOn(state, p.id)[0] : null;
+    $('blkBox').classList.toggle('hidden', !at);
+    if (!at) { blkForm = { id: null }; blkBusy = false; return; }
+    const fresh = blkForm.id !== at.id;
+    if (fresh) { blkForm = { id: at.id }; blkBusy = false; buzz([80, 60, 80]); }
+    blkForm = { ...VL.blockForm(at, blkForm), id: at.id };
+    const ue = state.phase === 'running' ? VL.undoEntry(state, p.id, Date.now() + clockOffset, undone) : null;
+    blkUndo = !!ue;
+    setHtml($('blkCard'), VL.blockDialogHtml(state, at, blkForm, '', { undo: blkUndo }));
+    $('blkCard').querySelector('.blk-confirm').disabled = blkBusy;
+    if (fresh) $('blkCard').querySelector('.blk-confirm').focus();
+  }
+  const closeSheet = () => { atkForm = null; syncAttack(me()); };
+  $('atkBtn').onclick = () => { buzz(); atkForm = {}; $('atkCard').dataset.html = ''; syncAttack(me()); };
+  $('atkSheet').addEventListener('click', (e) => {
+    if (e.target === $('atkSheet')) return closeSheet();
+    const b = e.target.closest('button');
+    if (!b || b.disabled || !atkForm) return;
+    const d = b.dataset;
+    buzz();
+    if (d.atkTo) atkForm.to = d.atkTo;
+    else if (d.atk) atkForm[d.atk] += Number(d.d);
+    else if (d.atkSlot) atkForm.slot = Number(d.atkSlot);
+    else if (d.atkAct === 'cancel') return closeSheet();
+    else if (d.atkAct === 'send') {
+      const f = atkForm;
+      b.disabled = true;
+      socket.emit('player:attack', { to: f.to, dmg: f.dmg, cmd: f.cmd, slot: f.slot }, (r) => {
+        if (r && r.ok) return closeSheet();
+        if (atkForm) atkForm.err = I18N.err(r || { error: 'err.notPossible' });
+        $('atkCard').dataset.html = '';
+        syncAttack(me());
+      });
+      return;
+    }
+    atkForm.err = '';
+    syncAttack(me());
+  });
+  $('atkOut').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-atk-act="withdraw"], [data-atk-act="keep"]');
+    if (!b) return;
+    buzz();
+    b.disabled = true;
+    socket.emit(b.dataset.atkAct === 'keep' ? 'player:attackKeep' : 'player:attackWithdraw', { id: b.dataset.id }, (r) => {
+      if (!(r && r.ok) && !VL.attackGone(state, r, b.dataset.id)) { b.disabled = false; showError(I18N.err(r || {})); }
+    });
+  });
+  $('blkCard').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled || !blkForm.id) return;
+    const d = b.dataset;
+    buzz();
+    if (d.blk) { blkForm[d.blk] += Number(d.d); blkForm.err = ''; return syncAttack(me()); }
+    if (d.blkAct === 'undo') return doUndo();
+    if (d.blkAct === 'all') { blkForm.block = blkForm.blockCmd = VL.ATTACK_MAX; blkForm.err = ''; syncAttack(me()); $('blkCard').querySelector('.blk-confirm').focus(); return; } // syncAttack caps both
+    if (d.blkAct === 'cancel') {
+      b.disabled = true;
+      socket.emit('player:attackCancel', { id: blkForm.id }, (r) => {
+        if (r && r.ok) return; // stays disabled: the state with the request arrives
+        b.disabled = false;
+        if (!VL.attackGone(state, r, d.id)) { blkForm.err = I18N.err(r || { error: 'err.notPossible' }); syncAttack(me()); }
+      });
+      return;
+    }
+    if (d.blkAct !== 'confirm') return;
+    blkBusy = true;
+    b.disabled = true;
+    const id = blkForm.id;
+    socket.emit('player:block', { id, block: blkForm.block, blockCmd: blkForm.blockCmd }, (r) => {
+      if (r && r.ok) return; // stays disabled until the state without this attack arrives
+      blkBusy = false;
+      if (blkForm.id === id) blkForm.err = I18N.err(r || { error: 'err.notPossible' });
+      syncAttack(me());
+    });
+  });
+  document.addEventListener('keydown', (e) => {
+    // The dialog has no dismiss; Tab stays inside it.
+    if (!$('blkBox').classList.contains('hidden')) {
+      if (e.key !== 'Tab') return;
+      const btns = [...$('blkCard').querySelectorAll('button:not(:disabled)')];
+      if (!btns.length) return;
+      const k = btns.indexOf(document.activeElement);
+      if (k === -1 || (e.shiftKey ? k === 0 : k === btns.length - 1)) {
+        e.preventDefault();
+        btns[e.shiftKey ? btns.length - 1 : 0].focus();
+      }
+      return;
+    }
+    if (e.key === 'Escape' && atkForm) closeSheet();
+    if (e.key === 'Escape' && drnForm) closeDrain();
+  });
 
   // "I play two commanders": in the lobby and during the game.
   function syncPartnerToggles() {

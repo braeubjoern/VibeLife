@@ -2,6 +2,29 @@
 
 Release notes are taken from the section of the version being released.
 
+## 0.4.5
+
+- Avatars: 100 new ones, animals in one of 40 fantasy classes such as the Necromancer Cow or the Warrior Mosquito, holding their gear (shield, bow, lute, broom …), also as suggested names. 16 new animals.
+- Every avatar gets a battered picture with bandage, blood, black eye and dizzy stars, shown while a player is below 30 % of the starting life.
+- Direct attack: a new game setting. Players send damage, part of it commander damage, to an opponent with **⚔ Attack** on the phone or in the table view. The opponent says how much they block, **Block everything** fills in the full block, and life and commander damage change by the rest. The dashboard shows open attacks on the tile with the attacker's avatar, the damage and the commander damage in it (🎖). The console lists them in their own card with the life before and after and can apply or withdraw them, and **Undo** takes back a whole attack. Damage that gets through to the monarch or the player with the initiative gives that marker to the attacker. The defender can ask to cancel an attack; the attacker keeps or cancels it.
+- Each opponent loses life: **💧 Each opponent** on the phone and in the table view takes life from all opponents at once. You gain nothing, the amount once or the sum. **Undo** takes back everything.
+- Concede: a player gives up and is out but stays on the dashboard. **Back in the game** takes it back. The console can do both for a player.
+- Recap: after the win the dashboard shows the life of all players over the game, the placing with who eliminated whom and how, the biggest hit and the duration.
+- HTTPS with your own domain: with a reverse proxy in the local network, enter the address in the console under **Own address (HTTPS)** (or in `ALLOWED_HOSTS`), then log in there once at that address. QR codes and links use it, and VibeLife recognises the proxy by itself. If `ALLOWED_HOSTS` already names an own domain that has no https, write it as `http://name:3000`.
+- Dice: the phones and the table view spin the faces before showing the result, like the dashboard. Escape closes the dice sheet.
+- Console: during a game the addresses and the QR code fold into one line. **New game** and **Back to lobby** stand apart from the other buttons, **Reset everything** is below the settings. On phones the player cards are shorter, with colour, avatar and team behind **Edit**.
+- Phone: the actions below the life buttons share one grid with equal sizes. Your name has more room, the ★ in the top row marks the starting player.
+- Dashboard at `/`: **⚙ Game master** opens the console in a new tab instead of over the scoreboard.
+- Console: **New phone** is now called **New device**; the hint for a closed game names it.
+- Container: `compose.yaml` runs the image read-only, without root and without extra rights.
+- Saving: a crash or stop at the wrong moment no longer damages the saved game. A file that cannot be read is kept as `state.json.broken`.
+- Behind a reverse proxy wrong PINs count per device, so a single device cannot lock out the game master. The new setting `TRUSTED_PROXIES` is only needed for several proxies in a row.
+- With `ALLOWED_HOSTS` or `PUBLIC_URL` set to an https address, the first PIN comes from `INITIAL_PIN` or `ADMIN_PIN`.
+- Fixed: the turn no longer goes to an eliminated player when someone is removed or the order is confirmed.
+- Fixed: clearing seats while the order is being confirmed goes back to seating and keeps the starting player.
+- Fixed: the turn timer of a restored game does not count the time the server was off.
+- Fixed: a roll keeps the player's name after they leave. **Undo** no longer reports success when nothing changed. The table view shows "highest" for commander damage in the chosen language.
+
 ## 0.4.1
 
 - Counters on the phone: poison (10 is out, 15 for a Two-Headed Giant team), commander tax per commander, and up to 3 own counters with a name. The dashboard shows them, the console can correct them.
@@ -16,7 +39,7 @@ Release notes are taken from the section of the version being released.
 - Joining: a free colour is preselected and its name is shown. The colours sit in two rows and **Join** stays at the bottom of the screen.
 - Phone: every screen starts at the top. The commander damage panel shows the highest value as "highest n/21". Opponents are shown with a colour dot.
 - Dashboard: commander damage is larger and only shown for opponents who dealt damage. Avatars have a gold rim, red when a player is not connected. "free" seats are easier to read.
-- Console: players come right after the game actions. **New game** is no longer highlighted during a game. **Reconnect** is now called **New phone**.
+- Console: players come right after the game actions. **New game** is no longer highlighted during a game. **Reconnect** is now called **New device**.
 
 ## 0.3.2
 
@@ -59,4 +82,4 @@ All changes since 0.2.0.
 
 **Other**
 - Icon in the browser tab (favicon).
-- Container: `deploy/docker-compose.yml` runs the published image hardened, with the PIN from `.env`.
+- Container: `compose.yaml` runs the published image hardened, with the PIN from `.env`.

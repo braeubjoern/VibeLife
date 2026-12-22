@@ -3,12 +3,12 @@
 // modules always read it through store.
 'use strict';
 
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const VL = require('../public/common.js');
-const AVATARS = require('../public/avatars.js');
 const I18N = require('../public/i18n.js');
-const { STATE_FILE, VERSION, MAX_NAME, AVATAR_IDS, TABLE_SHAPES, mdnsName } = require('./config');
+const { STATE_FILE, VERSION, MAX_NAME, TABLE_SHAPES, mdnsName, ownUrl } = require('./config');
 const { formatById } = require('./gamemodes');
 
 function freshState() {
@@ -16,10 +16,8 @@ function freshState() {
     version: VERSION, // server version that wrote this state
     phase: 'lobby', // 'lobby' | 'running'
     // turnTimer: null = no turn tracking, 0 = turns without time limit, otherwise seconds per turn
-    settings: { format: 'commander', startingLife: 40, sharedLife: false, cmdAffectsLife: true, autoStart: true, animations: true, turnTimer: null, language: 'en' },
-    // cmd: damage received per opposing commander; key fromId = first commander, fromId + ':2' = second
-    // (only for an opponent with partner = true, i.e. two commanders)
-    players: [], // { id, token, name, color, team (1..MAX_TEAMS or null), partner, life, cmd: { [key]: n } }
+    settings: { format: 'commander', startingLife: 40, sharedLife: false, cmdAffectsLife: true, autoStart: true, animations: true, turnTimer: null, language: 'en', directAttack: false },
+    players: [], // see newPlayer
     startPlayerId: null,
     round: 0, // increments on every start, lets displays play the draw animation once
     // One seat per player; x/y = position (0..1) around the table, pid = player sitting there.
@@ -30,7 +28,34 @@ function freshState() {
     recent: [],
     // The latest dice or coin roll { id, kind, result, by, at } or null (see game.roll).
     roll: null,
+    // Open direct attacks { id, from, to, dmg, cmd, slot, at } waiting for the defender's block (see game.attack).
+    attacks: [],
+    // The course of the running game for the recap after it, null in the lobby (see recap.js).
+    history: null,
     turn: freshTurn(),
+  };
+}
+
+// A player who just joined. partner = plays two commanders. cmd = commander damage received,
+// { [opponent id]: [from their first commander, from their second] } (the second only counts while
+// that opponent has partner = true); an opponent without damage has no entry. tax = commander tax
+// per own commander. counters = own counters { id, name, value }. token logs the device in and is
+// never sent to the pages (broadcast.publicPlayer).
+function newPlayer({ name, color, avatar, life }) {
+  return {
+    id: crypto.randomUUID().slice(0, 8),
+    token: crypto.randomUUID(),
+    name,
+    color,
+    avatar,
+    team: null, // 1..MAX_TEAMS or null
+    partner: false,
+    life,
+    cmd: {},
+    poison: 0,
+    tax: [0, 0],
+    counters: [],
+    conceded: false, // gave up: out of the game, whatever the life total
   };
 }
 
@@ -56,24 +81,23 @@ function loadState() {
     if (!formatById(settings.format)) settings.format = settings.startingLife === 20 ? 'life20' : 'custom';
     if (!I18N.ids.includes(settings.language)) settings.language = base.settings.language;
     if (settings.mdnsName !== undefined && (typeof settings.mdnsName !== 'string' || mdnsName(settings.mdnsName) === null)) delete settings.mdnsName;
+    if (settings.publicUrl !== undefined && !(typeof settings.publicUrl === 'string' && ownUrl(settings.publicUrl))) delete settings.publicUrl;
     settings.sharedLife = !!settings.sharedLife;
     settings.autoStart = settings.autoStart !== false;
+    settings.directAttack = !!settings.directAttack;
     delete settings.seatsPerDevice; // old setting: players now add seats on their phone themselves
+    // The game data is used only if the same version wrote it (initialState), so it needs no
+    // upgrading; only the settings carry over to newer versions and are completed above.
     const st = { ...base, ...s, settings };
-    st.markers = { ...base.markers, ...(s.markers || {}) }; // sessions saved before the markers existed
-    if (!Array.isArray(st.recent)) st.recent = []; // sessions saved before changes were recorded
-    if (!st.roll || typeof st.roll !== 'object') st.roll = null; // sessions saved before rolls existed
     syncSeats(st);
-    for (const p of st.players) if (!AVATAR_IDS.has(p.avatar)) p.avatar = freeAvatar(st);
-    for (const p of st.players) {
-      p.partner = !!p.partner;
-      // sessions saved before poison, commander tax and own counters existed
-      if (!Number.isInteger(p.poison)) p.poison = 0;
-      if (!Array.isArray(p.tax) || p.tax.length !== 2) p.tax = [0, 0];
-      if (!Array.isArray(p.counters)) p.counters = [];
-    }
     return { state: st, savedAt: fs.statSync(STATE_FILE).mtimeMs };
-  } catch {
+  } catch (e) {
+    // No file yet: the first start. Anything else is worth a message and a copy to look at
+    // (without the parser's own text: it quotes the file, which holds login tokens).
+    if (e.code !== 'ENOENT') {
+      console.error(`The saved game could not be read (${e.code || 'damaged'}). Starting anew, the file is kept as ${STATE_FILE}.broken.`);
+      try { fs.copyFileSync(STATE_FILE, `${STATE_FILE}.broken`); } catch { /* unreadable */ }
+    }
     return null;
   }
 }
@@ -124,24 +148,61 @@ function syncSeats(st = store.state) {
 }
 
 // ---------- saving
+// Written to a second file first and then renamed, so a crash never leaves half a state file.
 let saveTimer = null;
+let writing = false; // a save is on its way
+let saveNo = 0; // the newest save: an older one that is still being written must not replace it
+
+function replaceStateFile(tmp) {
+  try {
+    fs.renameSync(tmp, STATE_FILE);
+  } catch {
+    // The file cannot be replaced (for example a single file mounted into a container): write into it.
+    fs.copyFileSync(tmp, STATE_FILE);
+    fs.rmSync(tmp, { force: true });
+  }
+}
+const saveFailed = (e) => console.error('The game could not be saved:', e.message);
+
 function scheduleSave() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     saveTimer = null;
-    fs.mkdir(path.dirname(STATE_FILE), { recursive: true }, () => {
-      fs.writeFile(STATE_FILE, JSON.stringify(store.state), { mode: 0o600 }, () => {});
+    if (writing) return scheduleSave();
+    writing = true;
+    const no = ++saveNo;
+    const tmp = `${STATE_FILE}.tmp`;
+    const done = (err) => {
+      writing = false;
+      try {
+        if (err) throw err;
+        if (no === saveNo) replaceStateFile(tmp);
+        else fs.rmSync(tmp, { force: true });
+      } catch (e) {
+        saveFailed(e);
+      }
+    };
+    fs.mkdir(path.dirname(STATE_FILE), { recursive: true }, (err) => {
+      if (err) return done(err);
+      fs.writeFile(tmp, JSON.stringify(store.state), { mode: 0o600, flush: true }, done);
     });
   }, 300);
 }
 
-// Writes a pending save right away (the desktop app calls it before quitting).
+// Writes a save that is pending or still on its way right now (the server or the desktop app stops).
 function flushSave() {
-  if (!saveTimer) return;
+  if (!saveTimer && !writing) return;
   clearTimeout(saveTimer);
   saveTimer = null;
-  fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
-  fs.writeFileSync(STATE_FILE, JSON.stringify(store.state), { mode: 0o600 });
+  saveNo += 1;
+  const tmp = `${STATE_FILE}.new`;
+  try {
+    fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
+    fs.writeFileSync(tmp, JSON.stringify(store.state), { mode: 0o600, flush: true });
+    replaceStateFile(tmp);
+  } catch (e) {
+    saveFailed(e);
+  }
 }
 
 // ---------- players
@@ -164,11 +225,6 @@ function avatarTaken(avatar, exceptId) {
   return store.state.players.some((p) => p.avatar === avatar && p.id !== exceptId);
 }
 
-function freeAvatar(st = store.state) {
-  const used = new Set(st.players.map((p) => p.avatar));
-  return AVATARS.ids.find((id) => !used.has(id)) || AVATARS.ids[0];
-}
-
 function clampInt(n, min, max) {
   n = Math.round(Number(n));
   if (!Number.isFinite(n)) return null;
@@ -178,6 +234,6 @@ function clampInt(n, min, max) {
 store.state = initialState();
 
 module.exports = {
-  store, freshState, freshTurn, newSession, syncSeats, scheduleSave, flushSave,
+  store, freshState, freshTurn, newPlayer, newSession, syncSeats, scheduleSave, flushSave,
   findPlayer, cleanName, colorTaken, avatarTaken, clampInt,
 };

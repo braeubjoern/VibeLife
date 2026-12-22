@@ -4,8 +4,8 @@
 const path = require('path');
 const express = require('express');
 const QRCode = require('qrcode');
-const { ROOT, PORT, PUBLIC_URL, VERSION } = require('./config');
-const { hostAllowed, refuseHost, baseUrl, joinUrl } = require('./network');
+const { ROOT, PORT, VERSION } = require('./config');
+const { hostAllowed, refuseHost, ownAddress, baseUrl, joinUrl } = require('./network');
 const mdns = require('./mdns');
 
 // sendFile with a root: only the part below public/ is checked for dotfiles. The app may live
@@ -59,7 +59,7 @@ function createApp() {
     const svg = await qrSvg(url);
     // The local name (http://vibelife.local:3000/play) as a second way in, typed instead of scanned.
     const host = mdns.status().host;
-    const localUrl = host && !PUBLIC_URL ? `http://${host}${PORT === 80 ? '' : ':' + PORT}/play` : null;
+    const localUrl = host && !ownAddress() ? `http://${host}${PORT === 80 ? '' : ':' + PORT}/play` : null;
     res.json({ url, svg, dashUrl: baseUrl(req.headers.host) + '/dash', localUrl: localUrl !== url ? localUrl : null });
   });
 

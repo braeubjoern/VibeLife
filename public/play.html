@@ -108,7 +108,6 @@
   <div class="g-head">
     <span id="gName" class="g-name"></span>
     <button type="button" id="diceBtn" class="dice-open" data-i18n-aria="dice.title" data-i18n-title="dice.title" aria-label="Roll" title="Roll">🎲</button>
-    <span id="gStart" class="g-start"></span>
   </div>
   <div id="gTurn" class="g-turn hidden"></div>
   <div class="life-area">
@@ -118,7 +117,19 @@
     <button class="lbtn plus" data-d="1">+1</button>
     <button class="lbtn plus" data-d="5">+5</button>
   </div>
-  <div class="undo-wrap"><button id="undoBtn" type="button" class="undo-btn off" data-i18n="undo">↶ Undo</button><span id="undoErr" class="undo-err"></span></div>
+  <!-- One grid for all actions. Undo comes last: it is hidden most of the time but keeps its place -->
+  <div class="act-grid">
+    <button id="atkBtn" type="button" class="atk-btn hidden" data-i18n="atk.open">⚔ Attack</button>
+    <button id="drnBtn" type="button" class="atk-btn hidden" data-i18n="drn.open">💧 Each opponent</button>
+    <button id="concedeBtn" type="button" class="atk-btn hidden"></button>
+    <button id="undoBtn" type="button" class="undo-btn off" data-i18n="undo">↶ Undo</button>
+    <span id="undoErr" class="undo-err"></span>
+  </div>
+  <!-- Direct attack: the player's open attacks, the attack sheet and the dialog for an attack on the player -->
+  <div id="atkOut" class="atk-out" aria-live="polite"></div>
+  <div id="atkSheet" class="dice-sheet hidden"><div id="atkCard" class="dice-card atk-card" role="dialog" aria-modal="true" data-i18n-aria="atk.open"></div></div>
+  <div id="blkBox" class="confirm-box blk-box hidden"><div id="blkCard" class="confirm-card blk-card" role="alertdialog" aria-modal="true" data-i18n-aria="atk.open"></div></div>
+  <div id="drnSheet" class="dice-sheet hidden"><div id="drnCard" class="dice-card atk-card" role="dialog" aria-modal="true" data-i18n-aria="drn.title"></div></div>
   <div id="gMk" class="mk-wrap"></div>
   <div class="dice-line"><span id="diceResult" class="dice-result" aria-live="polite"></span><span id="diceErr" class="undo-err"></span></div>
   <div id="diceSheet" class="dice-sheet hidden">
@@ -129,7 +140,7 @@
     </div>
   </div>
   <div id="gWin" class="g-win hidden"></div>
-  <div id="gDead" class="g-dead hidden" data-i18n="game.out">Eliminated</div>
+  <div id="gDead" class="g-dead hidden"></div>
   <div class="cmd-panel">
     <h2 id="gCmdTitle"><span data-i18n="game.cmdTitle">Commander damage received from</span><span id="gCmdMax" class="cmd-max"></span></h2>
     <div id="gCmd" class="cmd-list"></div>

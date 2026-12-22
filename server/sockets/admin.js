@@ -4,13 +4,14 @@
 
 const VL = require('../../public/common.js');
 const I18N = require('../../public/i18n.js');
-const { ENV_PIN, MAX_TEAMS, COLOR_IDS, AVATAR_IDS, mdnsName } = require('../config');
+const { ENV_PIN, MAX_TEAMS, COLOR_IDS, AVATAR_IDS, mdnsName, ownUrl } = require('../config');
 const { formatById } = require('../gamemodes');
 const { store, freshTurn, newSession, findPlayer, cleanName, colorTaken, avatarTaken, clampInt } = require('../state');
 const game = require('../game');
+const recap = require('../recap');
 const { pinMissing, setPin, tryPin } = require('../pin');
 const { sockets, claims, createClaim, CLAIM_TTL_MS } = require('../clients');
-const { isLocalRequest, joinUrl } = require('../network');
+const { isLocalRequest, pinFromEnvOnly, plainIp, clientAddress, learnProxy, joinUrl } = require('../network');
 const { readLogTail, logEvent } = require('../log');
 const { broadcast } = require('../broadcast');
 const { qrSvg } = require('../http');
@@ -18,13 +19,15 @@ const mdns = require('../mdns');
 
 module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
   // ---------- PIN
+  const attempt = (pin) => tryPin(clientAddress(socket.handshake), plainIp(socket.handshake.address), pin);
   on('admin:auth', (data, cb) => {
     const pin = data && data.pin;
     socket.data.isAdmin = false;
     if (pin === undefined || pin === null || pin === '') return ack(cb, { ok: false }); // log out
-    const { ok, wait } = tryPin(socket.handshake.address, pin);
+    const { ok, wait } = attempt(pin);
     if (wait) return ack(cb, { ok: false, error: 'err.pinLocked', params: { s: wait } });
     socket.data.isAdmin = ok;
+    if (ok) learnProxy(socket.handshake);
     ack(cb, { ok });
   });
 
@@ -32,6 +35,7 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
   on('admin:setupPin', (data, cb) => {
     if (!pinMissing()) return ack(cb, { error: 'err.pinExists' });
     if (!isLocalRequest(socket.handshake)) return ack(cb, { error: 'err.pinLocal' });
+    if (pinFromEnvOnly()) return ack(cb, { error: 'err.pinEnvFirst' });
     const err = setPin(data && data.pin);
     if (err) return ack(cb, err);
     socket.data.isAdmin = true;
@@ -44,7 +48,7 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
   on('admin:changePin', (data, cb) => {
     if (!socket.data.isAdmin) return ack(cb, { error: 'err.noAdmin' });
     if (ENV_PIN) return ack(cb, { error: 'err.pinEnv' });
-    const { ok, wait } = tryPin(socket.handshake.address, data && data.current);
+    const { ok, wait } = attempt(data && data.current);
     if (wait) return ack(cb, { error: 'err.pinLocked', params: { s: wait } });
     if (!ok) return ack(cb, { error: 'err.pinCurrent' });
     const err = setPin(data && data.pin);
@@ -71,6 +75,10 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
     if (!saved) return 'err.nothingToRestore';
     store.state = restore ? saved.state : newSession(saved.state);
     store.pendingRestore = null;
+    if (restore) {
+      recap.resume(saved.savedAt);
+      game.resumeTurn(saved.savedAt);
+    }
     logEvent(restore ? 'session restored' : 'new session started');
     sockets.clear();
     claims.clear();
@@ -164,6 +172,7 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
       p.team = t;
     }
     if (store.state.phase === 'running') game.syncSharedLife();
+    game.pruneAttacks();
   });
 
   adminOn('admin:life', ({ id, delta, value }) => {
@@ -208,6 +217,19 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
     game.changeCounter(p, counterId, d, 'gm');
   });
 
+  // The game master answers for an absent phone (no block) or withdraws an open attack.
+  adminOn('admin:attackConfirm', ({ id }) => game.answerAttack(id, 0, 0, 'gm'));
+
+  adminOn('admin:attackWithdraw', ({ id }) => {
+    if (!store.state.attacks.some((x) => x.id === id)) return 'err.notPossible';
+    game.withdrawAttack(id);
+  });
+
+  adminOn('admin:concede', ({ id, on: out }) => {
+    const p = findPlayer(id);
+    return p ? game.concede(p, !!out) : 'err.playerNotFound';
+  });
+
   adminOn('admin:partner', ({ id, on: two }) => {
     const p = findPlayer(id);
     if (!p) return 'err.playerNotFound';
@@ -215,37 +237,40 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
   });
 
   // ---------- settings
-  adminOn('admin:settings', ({ format, startingLife, sharedLife, cmdAffectsLife, autoStart, animations, turnTimer, language, mdnsName: name }) => {
+  adminOn('admin:settings', ({ format, startingLife, sharedLife, cmdAffectsLife, autoStart, animations, turnTimer, language, directAttack, mdnsName: name, publicUrl }) => {
     const state = store.state;
-    // Local name in the network: '' = off, null = back to the default (MDNS_NAME).
+    // Check everything first: a refused message changes nothing.
+    const newName = name === undefined || name === null ? name : mdnsName(name); // '' = off, null = back to the default (MDNS_NAME)
+    if (newName === null && name !== null) return 'err.mdnsInvalid';
+    const newUrl = publicUrl === undefined ? undefined : ownUrl(publicUrl); // '' = back to the default (PUBLIC_URL, ALLOWED_HOSTS)
+    if (newUrl === null) return 'err.ownUrlInvalid';
+    if (language !== undefined && !I18N.ids.includes(language)) return 'err.languageUnknown';
+    const timerOff = turnTimer === null || turnTimer === '';
+    const newTimer = turnTimer === undefined || timerOff ? null : clampInt(turnTimer, 0, 3600);
+    if (turnTimer !== undefined && !timerOff && newTimer === null) return 'err.timerInvalid';
+    const newFormat = format === undefined ? null : formatById(format);
+    if (format !== undefined && !newFormat) return 'err.formatUnknown';
+    const newLife = startingLife === undefined ? null : clampInt(startingLife, 1, 999);
+    if (startingLife !== undefined && newLife === null) return 'err.lifeInvalid';
+
     if (name !== undefined) {
       const before = mdns.localName();
-      if (name === null) delete state.settings.mdnsName;
-      else {
-        const n = mdnsName(name);
-        if (n === null) return 'err.mdnsInvalid';
-        state.settings.mdnsName = n;
-      }
+      if (newName === null) delete state.settings.mdnsName;
+      else state.settings.mdnsName = newName;
       if (mdns.localName() !== before) mdns.restartMdns();
     }
-    if (language !== undefined) {
-      if (!I18N.ids.includes(language)) return 'err.languageUnknown';
-      state.settings.language = language;
-    }
+    // Own address for QR codes and links.
+    if (newUrl) state.settings.publicUrl = newUrl;
+    else if (newUrl === '') delete state.settings.publicUrl;
+    if (language !== undefined) state.settings.language = language;
     if (turnTimer !== undefined) {
       const wasOn = VL.turnsOn(state);
-      if (turnTimer === null || turnTimer === '') state.settings.turnTimer = null;
-      else {
-        const v = clampInt(turnTimer, 0, 3600);
-        if (v === null) return 'err.timerInvalid';
-        state.settings.turnTimer = v;
-      }
+      state.settings.turnTimer = newTimer;
       if (wasOn !== VL.turnsOn(state)) game.initTurns();
-      if (!(state.settings.turnTimer > 0)) game.setCombat(false); // no timer, nothing to pause
+      if (!(newTimer > 0)) game.setCombat(false); // no timer, nothing to pause
     }
     if (format !== undefined) {
-      const f = formatById(format);
-      if (!f) return 'err.formatUnknown';
+      const f = newFormat;
       state.settings.format = f.id;
       if (f.life) state.settings.sharedLife = !!f.shared; // a preset decides; a custom life keeps the mode
       if (f.life) {
@@ -254,12 +279,10 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
       }
     }
     if (startingLife !== undefined) {
-      const v = clampInt(startingLife, 1, 999);
-      if (v === null) return 'err.lifeInvalid';
-      state.settings.startingLife = v;
+      state.settings.startingLife = newLife;
       // A life total that doesn't fit the chosen format makes it a custom setting.
       const f = formatById(state.settings.format);
-      if (!f || f.life !== v) state.settings.format = 'custom';
+      if (!f || f.life !== newLife) state.settings.format = 'custom';
       if (state.phase === 'lobby') game.resetScores();
     }
     if (sharedLife !== undefined) {
@@ -272,5 +295,7 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
     if (cmdAffectsLife !== undefined) state.settings.cmdAffectsLife = !!cmdAffectsLife;
     if (autoStart !== undefined) state.settings.autoStart = !!autoStart;
     if (animations !== undefined) state.settings.animations = !!animations;
+    if (directAttack !== undefined) state.settings.directAttack = !!directAttack;
+    game.pruneAttacks(); // mode off, or a shared-life change that makes opponents team mates
   });
 };
