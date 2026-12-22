@@ -264,8 +264,9 @@ Each tile shows:
   next to the name.
 - **👑 Monarch** and **🏰 Initiative** for the player who holds them, and **Starting player** or
   **▶ Turn**.
-- An open attack on the player, until it is answered: "⚔ Anna 7 · 3C" (7 damage, 3 of it commander
-  damage), "+1" when another attack waits. It replaces the latest change.
+- An open attack on the player, until it is answered: ⚔ with the attacker's avatar and the damage,
+  below it "🎖 3 Cmd" for the commander damage in it and "+1 more" when another attack waits. Narrow
+  tiles leave out the words. It replaces the latest change.
 - The latest change, for 4 seconds: "−5", "+3 ⚔ Thorin" (commander damage from Thorin), "+1 ☠",
   "+2 Tax" or the name of a counter, with "· GM" when the console made it. Taps within 3 seconds
   count as one change.

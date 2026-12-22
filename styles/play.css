@@ -93,10 +93,6 @@
   .g-name { @apply flex min-w-0 items-center gap-2.5 font-heading text-[1.3rem] font-bold text-mist-50; text-shadow: 0 2px 8px rgb(0 0 0 / 0.7); }
   .g-av { @apply size-10 shrink-0 overflow-hidden rounded-full; box-shadow: 0 0 0 2px var(--color-abyss-950), 0 0 0 4px var(--color-gold-400); }
   .g-name-text { @apply min-w-0 truncate; }
-  /* starting player: status text, not a pill that looks tappable */
-  .g-start { @apply max-w-[55%] truncate whitespace-nowrap font-heading text-[0.85rem] font-bold tracking-wide text-gold-300; }
-  .g-start:empty { display: none; }
-  .g-start.me { @apply text-gold-100; }
 
   .life-area { @apply grid grid-cols-2 gap-2.5; grid-template-areas: "life life" "m1 p1" "m5 p5"; }
   .g-life {
@@ -120,7 +116,12 @@
   .dice-cancel { @apply w-full flex-none; }
   .dice-btn:active { filter: brightness(1.25); }
   .mk-chip.on { @apply border-gold-300 text-gold-50; background: rgb(51 37 13 / 0.8); }
-  .undo-wrap { @apply my-2 flex min-h-[3.4rem] items-center gap-3; }
+  .act-grid { @apply my-2 grid grid-cols-2 gap-2.5; }
+  .act-grid > button { @apply min-h-[3.4rem] min-w-0 px-2 py-2 text-[1.05rem] leading-tight; }
+  .act-grid > .undo-err { @apply col-span-2; }
+  .act-grid > .undo-err:empty { display: none; }
+  .act-row { @apply my-2 flex gap-2; } /* table view */
+  .act-row .atk-btn { @apply min-w-0 flex-1; }
   /* hidden but keeps its space: nothing moves when it appears; not clickable or focusable */
   .undo-btn.off { visibility: hidden; }
   .undo-btn { @apply rounded-full border border-gold-300 px-5 py-3 font-heading text-[1.1rem] font-bold text-gold-50 select-none; background: rgb(51 37 13 / 0.85); }
@@ -131,15 +132,12 @@
   .atk-btn { @apply rounded-full border border-gold-300 px-4 py-3 font-heading text-[1rem] font-bold text-gold-50 select-none; background: rgb(51 37 13 / 0.85); }
   .atk-btn:active:not(:disabled) { filter: brightness(1.25); }
   .atk-btn:disabled { @apply opacity-40; }
-  .atk-open { @apply ml-auto px-5 text-[1.1rem]; }
   .atk-out { @apply flex flex-col gap-2; }
   .atk-out:empty { display: none; }
   .atk-out-row { @apply plate flex items-center gap-3 px-3 py-2; }
   .atk-line { @apply min-w-0 flex-1 font-heading text-[0.95rem] font-bold text-mist-100; overflow-wrap: anywhere; }
   .atk-withdraw { @apply shrink-0 px-4 py-2.5 text-[0.95rem]; }
   .atk-card { @apply max-h-[calc(100dvh-1.5rem)] overflow-y-auto; }
-  .act-row { @apply my-2 flex gap-2; }
-  .act-row .atk-btn { @apply min-w-0 flex-1; }
   .s-back { @apply ml-2 px-3 py-1 text-[0.9rem]; }
   .drn-who { @apply m-0 text-[0.95rem] text-mist-300; overflow-wrap: anywhere; }
   .atk-title { @apply m-0 font-heading text-[1.05rem] font-bold text-gold-200; }

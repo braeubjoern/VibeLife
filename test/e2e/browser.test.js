@@ -1176,7 +1176,7 @@ test('direct attack: dashboard badge and console', { skip }, () => run(async () 
   await ben.click('#blkBox [data-blk-act="cancel"]');
   await gm.waitForSelector('.adm-atk-ask:text("Ben asks to cancel")');
   await gm.evaluate(() => document.activeElement.blur());
-  await dash.waitForFunction(() => [...document.querySelectorAll('.tile-chg')].some((b) => /⚔ Anna 7/.test(b.textContent.replace(/\s+/g, ' '))));
+  await dash.waitForFunction(() => [...document.querySelectorAll('.tile-chg')].some((b) => b.querySelector('.atk-v')?.textContent === '7' && b.querySelector('.atk-av svg') && /Anna/.test(b.title)));
   assert.equal(await tileBadge('Anna'), null, 'the attacker has no badge');
   const geo = await dash.evaluate(() => {
     const tile = [...document.querySelectorAll('.tile')].find((t) => t.querySelector('.tile-name').textContent === 'Ben');
@@ -1231,13 +1231,14 @@ test('direct attack: the badge fits in 8 narrow tiles', { skip }, () => run(asyn
     const tile = document.querySelector('.tile:has(.tile-atk)');
     const g = document.createRange(); g.selectNodeContents(tile.querySelector('.life'));
     const l = rect(g); const c = rect(tile.querySelector('.tile-atk')); const tb = rect(tile);
-    const kids = [...tile.querySelectorAll('.tile-atk .atk-top, .tile-atk .atk-v')].map((k) => k.scrollWidth <= k.clientWidth + 1 && rect(k).right <= c.right);
-    return { hit: !(c.right <= l.left || l.right <= c.left || c.bottom <= l.top || l.bottom <= c.top), inside: c.right <= tb.right && c.left >= tb.left, name: rect(tile.querySelector('.tile-name')).width, kids, text: tile.querySelector('.tile-atk').textContent.replace(/\s+/g, ' ').trim() };
+    const kids = [...tile.querySelectorAll('.tile-atk .atk-top, .tile-atk .atk-sub')].map((k) => k.scrollWidth <= k.clientWidth + 1 && rect(k).right <= c.right);
+    return { hit: !(c.right <= l.left || l.right <= c.left || c.bottom <= l.top || l.bottom <= c.top), inside: c.right <= tb.right && c.left >= tb.left, name: rect(tile.querySelector('.tile-name')).width, kids, text: tile.querySelector('.tile-atk').innerText.replace(/\s+/g, ' ').trim() };
   });
+  if (process.env.SHOTS) await dash.screenshot({ path: `${process.env.SHOTS}/badge-8.png` });
   assert.equal(r.hit, false);
   assert.ok(r.inside && r.name > 30);
   assert.ok(r.kids.every(Boolean), 'sword, count and amount are not cut: ' + r.text);
-  assert.match(r.text, /^\u2694 .* \+1 12 \u00b7 5C$/);
+  assert.match(r.text, /^\u2694 12 \u{1F396} 5 \+1$/u);
 }));
 
 test('each opponent loses life and conceding: phone and dashboard', { skip }, () => run(async () => {

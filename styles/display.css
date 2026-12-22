@@ -156,12 +156,19 @@
   /* made by the console: lead, name and the GM mark stack in one column, so the mark is never cut off */
   .tile-chg.by-gm { @apply flex-col flex-nowrap items-stretch rounded-2xl text-center; max-height: none; max-width: max(4.4em, calc(50cqw - var(--ld, 2) * 0.33 * var(--life-fs) - 0.6vmin)); }
   .tile-chg .chg-gm { @apply whitespace-pre; flex: none; }
-  /* open direct attack: one row, only the attacker's name gives way; the amount and the sword stay */
-  .tile-chg.tile-atk { @apply flex-col flex-nowrap items-stretch rounded-2xl text-center; border-color: var(--color-blood-300); max-height: none; line-height: 1.15; max-width: max(4.4em, calc(50cqw - var(--ld, 2) * 0.33 * var(--life-fs) - 0.6vmin)); }
-  .tile-atk .atk-top { @apply flex min-w-0 items-center justify-center; }
-  .tile-chg.tile-atk .chg-n { min-width: 0; }
-  .tile-atk .atk-i, .tile-atk .atk-n, .tile-atk .atk-v { @apply whitespace-pre; flex: none; }
-  @container (max-width: 36rem) { .tile-atk { font-size: clamp(0.85rem, 5cqmin, 1.9rem); padding-inline: 0.5em; } }
+  /* open direct attack: avatar and damage big, the rest small below; nothing here is a name, so nothing is cut */
+  .tile-chg.tile-atk { @apply flex-col flex-nowrap items-center gap-[0.15em] rounded-2xl py-[0.3em]; border-color: var(--color-blood-300); max-height: none; line-height: 1.1; font-size: clamp(1rem, 7.5cqmin, 2.6rem); }
+  .atk-top { @apply flex items-center gap-[0.3em]; }
+  .atk-av { @apply size-[1.5em] shrink-0; box-shadow: 0 0 0 2px var(--color-gold-400); }
+  .atk-v { @apply text-[1.6em] leading-none text-blood-300; }
+  .atk-sub { @apply flex flex-wrap justify-center gap-x-[0.6em] text-[0.8em]; }
+  .atk-s { display: none; }
+  @container (max-width: 36rem) {
+    .tile-chg.tile-atk { font-size: clamp(0.75rem, 5cqmin, 1.9rem); padding-inline: 0.4em; }
+    .atk-top { @apply flex-wrap justify-center gap-x-[0.2em] gap-y-[0.15em]; }
+    .atk-w { display: none; }
+    .atk-s { display: inline; }
+  }
   .adm-atk-hint { @apply mt-0 mb-1; }
   .adm-atks { @apply flex flex-col; }
   .adm-atk-row { @apply grid items-center gap-x-6 gap-y-1 border-t border-gold-800/60 py-3; grid-template-columns: minmax(0, 1fr) auto; }

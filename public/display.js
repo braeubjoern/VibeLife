@@ -237,16 +237,18 @@
         return pill('monarch', '👑') + pill('initiative', '🏰');
       };
       // Last change of a player, only while it is young. Only the name may be cut when the tile is narrow; the full text is the title.
-      // An open direct attack on the player replaces it: "⚔ Anna 7 · 3C" (3 of it commander damage), "+1" for more.
+      // An open direct attack on the player replaces it: sword, the attacker's avatar and the damage, below it the commander part and how many more wait.
       const attackBadge = (pid) => {
         const list = VL.attacksOn(state, pid);
         if (!list.length) return '';
         const a = list[0];
         const from = state.players.find((x) => x.id === a.from);
-        const amount = ` ${a.dmg}${a.cmd ? ` \u00b7 ${a.cmd}C` : ''}`;
-        const more = list.length > 1 ? `<span class="atk-n"> +${list.length - 1}</span>` : '';
+        const n = list.length - 1;
+        // Narrow tiles hide the words (.atk-w); the title has the full text with all names.
+        const cmd = a.cmd ? `<span class="atk-c">\u{1F396} ${a.cmd}<span class="atk-w"> Cmd</span></span>` : '';
+        const more = n ? `<span class="atk-n"><span class="atk-w">${t(n === 1 ? 'tile.atkMore1' : 'tile.atkMore', { n })}</span><span class="atk-s">+${n}</span></span>` : '';
         const title = list.map((x) => VL.attackLine(state, x, 'from')).join('; ');
-        return `<span class="tile-chg tile-atk" title="${title.replace(/"/g, '&quot;')}"><span class="atk-top"><span class="atk-i">\u2694</span><span class="chg-n"> ${VL.esc(from ? from.name : '?')}</span>${more}</span><span class="atk-v">${amount}</span></span>`;
+        return `<span class="tile-chg tile-atk" title="${title.replace(/"/g, '&quot;')}"><span class="atk-top"><span class="atk-i">\u2694</span>${from ? avatar(from, 'atk-av') : ''}<b class="atk-v">${a.dmg}</b></span>${cmd || more ? `<span class="atk-sub">${cmd}${more}</span>` : ''}</span>`;
       };
       const changeBadge = (pid) => {
         const atk = attackBadge(pid);

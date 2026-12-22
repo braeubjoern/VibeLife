@@ -7,6 +7,8 @@ Release notes are taken from the section of the version being released.
 - Console: open attacks have their own card with both players, the damage, the life before and after, and a note when the defender asks to cancel.
 - Phone and table view: **Block everything** in the attack dialog fills in the full block.
 - Console: during a game the addresses and the QR code fold into one line. **New game** and **Back to lobby** stand apart from the other buttons, **Reset everything** is below the settings. On phones the player cards are shorter, with colour, avatar and team behind **Edit**.
+- Dashboard: an open attack shows the attacker's avatar and the damage in large, with the commander damage (🎖) below.
+- Phone: **Attack**, **Each opponent**, **Concede** and **Undo** are the same size in one grid. Your name has more room, the ★ in the top row marks the starting player.
 
 ## 0.4.5
 

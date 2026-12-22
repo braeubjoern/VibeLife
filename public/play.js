@@ -356,9 +356,6 @@
     const hex = VL.colorHex(state, p.color);
     setTheme(hex);
     $('gName').innerHTML = `<span class="g-av">${VL.avatarSvg(state, p)}</span><span class="g-name-text">${VL.esc(p.name)}</span>`;
-    const starter = state.players.find((o) => o.id === state.startPlayerId);
-    $('gStart').textContent = !starter ? '' : starter.id === p.id ? t('game.youStart') : t('game.start', { name: starter.name });
-    $('gStart').classList.toggle('me', !!starter && starter.id === p.id);
 
     const lifeEl = $('gLife');
     lifeEl.textContent = p.life;
@@ -393,7 +390,7 @@
       const oh = VL.colorHex(state, o.color);
       const cls = ['ov-chip', o.id === p.id ? 'me' : '', VL.isDead(o, state) ? 'dead' : '', o.id === state.startPlayerId ? 'start' : '', active && active.id === o.id ? 'active' : ''].join(' ');
       return `<div class="${cls}" style="--oc:${oh};--ot:${VL.textOn(oh)}">
-        <span class="ov-name">${teams && o.team ? `<b class="ov-team">T${o.team}</b>` : ''}${o.id === state.startPlayerId ? '★ ' : ''}${VL.esc(o.name)}</span>
+        <span class="ov-name">${teams && o.team ? `<b class="ov-team">T${o.team}</b>` : ''}${o.id === state.startPlayerId ? `<span title="${t('tile.start')}">★</span> ` : ''}${VL.esc(o.name)}</span>
         <span class="ov-life">${o.life}</span>
       </div>`;
     }).join('');
