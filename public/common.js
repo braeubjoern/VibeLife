@@ -36,12 +36,26 @@ const VL = {
     return VL.poisonOf(p, state) >= (VL.teamOf(p, state) ? VL.POISON_OUT_TEAM : VL.POISON_OUT);
   },
   isDead(p, state) {
-    const out = (q) => q.life <= 0 || VL.cmdValues(q).some((v) => v >= 21);
+    const out = (q) => !!q.conceded || q.life <= 0 || VL.cmdValues(q).some((v) => v >= 21);
     // Two-Headed Giant: when one player loses (e.g. 21 commander damage), the whole team loses;
     // poison counts for the team (15).
     const team = VL.teamOf(p, state);
     if (team) return team.some(out) || VL.poisonLethal(p, state);
     return out(p) || VL.poisonLethal(p, state);
+  },
+  // What the concede button offers p: 'on' (give up), 'off' (take it back) or null (out or game over).
+  concedeState(p, state) {
+    if (state.phase !== 'running') return null;
+    if (p.conceded) return 'off';
+    return VL.isDead(p, state) || VL.winner(state) ? null : 'on';
+  },
+  // The opponents "each opponent loses life" hits: everybody still in who is not in p's team.
+  opponentsOf(state, p) {
+    return state.players.filter((o) => o.id !== p.id && !(p.team && o.team === p.team) && !VL.isDead(o, state));
+  },
+  // The player may undo this change: their own change to their own values, or their "each opponent loses".
+  canUndo(e, pid) {
+    return e.by === pid && (e.pid === pid || !!e.drain);
   },
   // Commander damage that p received from the opponent's commander n (1 or 2).
   // p.cmd = { [fromId]: [first commander, second commander] }.
@@ -313,6 +327,9 @@ const VL = {
       const p = state.players.find((x) => x.id === e.pid);
       const c = p && (p.counters || []).find((x) => x.id === e.ctrId);
       name = VL.esc(c ? c.name : '?');
+    } else if (e.drain && e.by !== e.pid) { // each opponent loses: whose doing it was
+      const o = state.players.find((x) => x.id === e.by);
+      name = VL.esc(o ? o.name : '?');
     }
     return { lead, name, gm: e.by === 'gm' ? ` \u00b7 ${VL.esc(t('chg.gm'))}` : '' };
   },
@@ -324,13 +341,13 @@ const VL = {
     }
     return null;
   },
-  // The change the player can undo now: their own newest entry, younger than 8 s and newer than
+  // The change the player can undo now: their own newest entry (see canUndo), younger than 8 s and newer than
   // `after` (the time of the entry undone last, so older ones are not offered again). Else null.
   undoEntry(state, pid, now, after = 0) {
     const list = state.recent || [];
     for (let i = list.length - 1; i >= 0; i--) {
       const e = list[i];
-      if (e.pid === pid && e.by === pid) return now - e.at <= VL.UNDO_BTN_MS && e.at > after ? e : null;
+      if (VL.canUndo(e, pid)) return now - e.at <= VL.UNDO_BTN_MS && e.at > after ? e : null;
     }
     return null;
   },
@@ -385,6 +402,48 @@ const VL = {
     if ((p.counters || []).length >= 3) return '';
     return `<form class="ctr-form" autocomplete="off"><input type="text" class="ctr-input" maxlength="16" enterkeyhint="done" placeholder="${VL.esc(I18N.t('ctr.namePh'))}" aria-label="${VL.esc(I18N.t('ctr.namePh'))}">
       <button type="submit" class="btn ctr-add" ${btn}>${VL.esc(I18N.t('ctr.add'))}</button></form><p class="ctr-err error"></p>`;
+  },
+  // ---------- each opponent loses life, conceding
+  // The form { n, gain, err } of the sheet, brought into range. gain = 'none' | 'once' | 'sum'.
+  drainForm(form = {}) {
+    const n = Number.isInteger(form.n) ? Math.min(99, Math.max(1, form.n)) : 1;
+    return { n, gain: ['once', 'sum'].includes(form.gain) ? form.gain : 'none', err: form.err || '' };
+  },
+  // The sheet of player p (buttons: data-drn, data-drn-gain, data-drn-act).
+  drainSheetHtml(state, p, form, btn = '') {
+    const t = I18N.t;
+    const f = VL.drainForm(form);
+    const opps = VL.opponentsOf(state, p);
+    const gain = { none: 0, once: f.n, sum: f.n * opps.length };
+    const chips = Object.keys(gain).map((g) => `<button type="button" class="atk-chip${g === f.gain ? ' sel' : ''}" ${btn} data-drn-gain="${g}" aria-pressed="${g === f.gain}">${VL.esc(t('drn.' + g, { n: gain[g] }))}</button>`).join('');
+    const label = t('drn.send', { n: f.n }) + (gain[f.gain] ? t('drn.sendGain', { n: gain[f.gain] }) : '');
+    return `<h2 class="atk-title">${VL.esc(t('drn.title'))}</h2>
+      <p class="drn-who">${opps.map((o) => VL.esc(o.name)).join(', ')}</p>
+      ${VL.attackStepHtml(t('drn.n'), 'drn', 'n', f.n, 1, 99, btn)}
+      <p class="sheet-sub">${VL.esc(t('drn.you'))}</p>
+      <div class="atk-chips">${chips}</div>
+      <p class="error atk-err" role="alert">${VL.esc(f.err)}</p>
+      <div class="atk-actions">
+        <button type="button" class="atk-btn" ${btn} data-drn-act="cancel">${VL.esc(t('dlg.cancel'))}</button>
+        <button type="button" class="atk-btn" ${btn} data-drn-act="send"${opps.length ? '' : ' disabled'}>${VL.esc(label)}</button>
+      </div>`;
+  },
+  // Applies a tap on one of the sheet's form buttons; false for Cancel and Apply (the page handles them).
+  drainTap(form, d) {
+    if (d.drn) form.n += Number(d.d);
+    else if (d.drnGain) form.gain = d.drnGain;
+    else return false;
+    form.err = '';
+    return true;
+  },
+  // Label of the concede button for VL.concedeState ('' = no button).
+  concedeLabel(p, state) {
+    const c = VL.concedeState(p, state);
+    return c ? I18N.t(c === 'on' ? 'concede.on' : 'concede.off') : '';
+  },
+  // "Eliminated" or "Conceded" for a player who is out.
+  outLabel(p) {
+    return I18N.t(p.conceded ? 'game.conceded' : 'game.out');
   },
   // ---------- direct attack
   // Markup for the attack sheet, the attacker's open attacks and the defender's dialog, shared by the

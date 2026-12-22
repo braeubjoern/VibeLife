@@ -1191,3 +1191,80 @@ test('direct attack: the badge fits in 8 narrow tiles', { skip }, () => run(asyn
   assert.ok(r.kids.every(Boolean), 'sword, count and amount are not cut: ' + r.text);
   assert.match(r.text, /^\u2694 .* \+1 12 \u00b7 5C$/);
 }));
+
+test('each opponent loses life and conceding: phone and dashboard', { skip }, () => run(async () => {
+  const gm = await admin(srv);
+  const [ben, cara] = await joinPlayers(srv, 2);
+  const anna = await phone('Anna');
+  await join(anna, 'Anna');
+  await call(gm, 'admin:start');
+  await anna.waitForSelector('#gameScreen:not(.hidden)');
+  const life = (id, n) => nextState(gm, (s) => s.players.find((p) => p.id === id).life === n);
+  const dash = await page('dash-drain');
+  await dash.goto(srv.url + '/dash');
+  await dash.waitForSelector('.tile');
+
+  // 2 from each of the two opponents, the sum for Anna.
+  await anna.click('#drnBtn');
+  await anna.waitForSelector('#drnSheet:not(.hidden)');
+  await anna.click('#drnSheet [data-drn="n"][data-d="1"]');
+  await anna.click('#drnSheet [data-drn-gain="sum"]');
+  const send = anna.locator('#drnSheet [data-drn-act="send"]');
+  assert.equal((await send.textContent()).trim(), 'Apply: −2 each, you +4');
+  if (process.env.SHOTS) await anna.screenshot({ path: `${process.env.SHOTS}/drain-phone.png` });
+  await send.click();
+  await anna.waitForSelector('#drnSheet', { state: 'hidden' });
+  await life(ben.id, 38);
+  await life(cara.id, 38);
+  await anna.waitForFunction(() => document.querySelector('#gLife').textContent === '44');
+  await dash.waitForSelector(`.tile[data-id="${ben.id}"] .tile-chg`);
+  assert.equal(await dash.textContent(`.tile[data-id="${ben.id}"] .tile-chg`), '−2 Anna');
+  await anna.click('#undoBtn:not(.off)');
+  await life(ben.id, 40);
+  await anna.waitForFunction(() => document.querySelector('#gLife').textContent === '40');
+
+  // Conceding asks first; the way back stays on the same button.
+  if (process.env.SHOTS) await anna.screenshot({ path: `${process.env.SHOTS}/game-phone.png` });
+  await anna.click('#concedeBtn');
+  await anna.click('.vl-dialog [data-answer="yes"]');
+  await anna.waitForSelector('#gDead:not(.hidden)');
+  assert.equal(await anna.textContent('#gDead'), 'Conceded');
+  assert.equal(await anna.isVisible('#drnBtn'), false);
+  await dash.waitForSelector('.tile.dead .dead-label');
+  assert.equal(await dash.textContent('.tile.dead .dead-label'), 'Conceded');
+  if (process.env.SHOTS) await dash.screenshot({ path: `${process.env.SHOTS}/concede-dash.png` });
+  assert.equal(await anna.textContent('#concedeBtn'), '↩ Back in the game');
+  await anna.click('#concedeBtn');
+  await anna.waitForSelector('#gDead', { state: 'hidden' });
+}));
+
+test('each opponent loses life and conceding: inside a seat of a shared phone', { skip }, () => run(async () => {
+  const gm = await admin(srv);
+  const p = await phone('shared-drain');
+  await join(p, 'Anna');
+  await p.click('#waitScreen .seat-add');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  await p.click('#seatBar a');
+  await p.click('.seat:nth-child(2) [data-act="join"]');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  await p.fill('#nameInput', 'Ben');
+  await p.click('.swatch:not(.taken) >> nth=0');
+  await p.click('#joinBtn');
+  await p.waitForSelector('.seat:nth-child(2)[data-mode="wait"]');
+  await call(gm, 'admin:start');
+  await p.waitForSelector('.seat:nth-child(2)[data-mode="game"]');
+  const A = '.seat:nth-child(1)';
+  await p.click(`${A} [data-f="cmd"]`);
+  await p.click(`${A} [data-act="drn-open"]`);
+  await p.click(`${A} [data-drn-gain="once"]`);
+  if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/drain-seat.png` });
+  await p.click(`${A} [data-drn-act="send"]`);
+  await nextState(gm, (s) => s.players.map((x) => x.life).join() === '41,39');
+  await p.click(`${A} [data-f="cmd"]`);
+  await p.click(`${A} [data-act="concede"]`);
+  await p.click(`${A} [data-act="ask-yes"]`);
+  await nextState(gm, (s) => s.players[0].conceded);
+  if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/concede-seat.png` });
+  await p.click(`${A} .s-back`);
+  await nextState(gm, (s) => !s.players[0].conceded);
+}));

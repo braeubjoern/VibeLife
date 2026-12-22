@@ -274,7 +274,7 @@
         <div class="life">${p.life}</div>
         ${changeBadge(p.id)}
         ${cmd ? `<div class="cmds">${cmd}</div>` : ''}
-        ${dead ? `<div class="dead-label">${t('tile.out')}</div>` : ''}
+        ${dead ? `<div class="dead-label">${VL.outLabel(p)}</div>` : ''}
       </div>`;
     };
 

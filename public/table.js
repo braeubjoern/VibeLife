@@ -230,11 +230,13 @@
       st.textContent = iWon ? t(win.team ? 'game.winTeam' : 'game.winYou') : t('game.winOther', { name: VL.sideName(win) });
     } else if (VL.isDead(p, state)) {
       st.className = 's-status g-dead';
-      st.textContent = t('game.out');
+      st.textContent = VL.outLabel(p);
     } else {
       st.className = 's-status hidden';
       st.textContent = '';
     }
+    // The way back is right here, not only in the sheet, also when conceding ended the game.
+    if (p.conceded) st.insertAdjacentHTML('beforeend', ` <button type="button" class="atk-btn s-back" data-act="concede">${esc(t('concede.off'))}</button>`);
 
     const maxCmd = Math.max(0, ...VL.cmdValues(p));
     const cmd = f('cmd');
@@ -243,6 +245,8 @@
 
     renderTurn(s, p, win, f('turn'));
     syncAttack(s, p, f);
+    if (VL.concedeState(p, state) !== 'on') s.drnForm = null;
+    if (s.drnForm) s.drnForm = VL.drainForm(s.drnForm);
     syncUndo(s, p);
   }
 
@@ -251,6 +255,7 @@
   // (renderOverlay), so the other seats stay usable.
   function resetAttack(s) {
     s.atkForm = null;
+    s.drnForm = null;
     s.blkForm = { id: null };
     s.blkAttack = null;
     s.blkBusy = false;
@@ -313,6 +318,30 @@
     }
     form.err = '';
     render(s);
+  }
+  const drainSheet = (s, p) => `<div class="seat-sheet atk-sheet" role="dialog" aria-label="${esc(t('drn.title'))}">${VL.drainSheetHtml(state, p, s.drnForm, 'data-act="drn"')}</div>`;
+  function drainAction(s, b) {
+    const form = s.drnForm;
+    if (!form) return;
+    buzz();
+    if (VL.drainTap(form, b.dataset)) return render(s);
+    if (b.dataset.drnAct === 'cancel') { s.drnForm = null; return render(s); }
+    b.disabled = true;
+    s.socket.emit('player:drain', { n: form.n, gain: form.gain }, (r) => {
+      if (r && r.ok) s.drnForm = null;
+      else if (s.drnForm) s.drnForm.err = I18N.err(r || { error: 'err.notPossible' });
+      s.ovHtml = null; // rebuild: the button was disabled by hand
+      render(s);
+    });
+  }
+  async function concedeAction(s) {
+    const p = me(s);
+    if (!p) return;
+    const on = !p.conceded;
+    if (on && !(await ask(s, t('concede.q'), t('concede.ok')))) return;
+    s.cmdOpen = false;
+    render(s);
+    s.socket.emit('player:concede', { on }, () => {});
   }
   function undoAction(s) {
     const p = me(s);
@@ -430,6 +459,8 @@
         <button type="button" class="link-btn" data-act="confirm-no">${t('confirm.no')}</button></div>`;
     } else if (mode === 'game' && s.atkForm) {
       html = attackSheet(s, p);
+    } else if (mode === 'game' && s.drnForm) {
+      html = drainSheet(s, p);
     } else if (mode === 'game' && s.cmdOpen) {
       html = cmdSheet(p);
     }
@@ -461,11 +492,15 @@
 
   function cmdSheet(p) {
     const rows = VL.cmdRowsHtml(state, p, 'data-act="cbtn"');
+    const concede = VL.concedeLabel(p, state);
+    const acts = `${VL.concedeState(p, state) === 'on' ? `<button type="button" class="atk-btn" data-act="drn-open">${esc(t('drn.open'))}</button>` : ''}
+      ${concede ? `<button type="button" class="atk-btn" data-act="concede">${esc(concede)}</button>` : ''}`;
     return `<div class="seat-sheet">
       <div class="sheet-head"><h2>${t('game.cmdTitle')}</h2><button type="button" class="sheet-close" data-act="cmd" aria-label="${esc(t('dlg.cancel'))}">✕</button></div>
       <div class="cmd-list">${rows || `<p class="cmd-hint">${t('game.noOpp')}</p>`}</div>
       <label class="awake-opt"><input type="checkbox" data-act="partner"${p.partner ? ' checked' : ''}> <span>${t('partner')}</span></label>
       <div class="mk-wrap">${VL.markersHtml(state, p, 'data-act="mk"')}</div>
+      <div class="act-row">${acts}</div>
       <h2 class="sheet-sub">${t('dice.title')}</h2>
       ${VL.diceHtml('data-act="roll"')}
       <h2 class="sheet-sub">${t('ctr.title')}</h2>
@@ -541,6 +576,9 @@
       case 'cmd': s.cmdOpen = !s.cmdOpen; render(s); break;
       case 'atk-open': buzz(); s.cmdOpen = false; s.atkForm = {}; render(s); break;
       case 'atk': attackAction(s, b); break;
+      case 'drn-open': buzz(); s.cmdOpen = false; s.drnForm = {}; render(s); break;
+      case 'drn': drainAction(s, b); break;
+      case 'concede': concedeAction(s); break;
       case 'blk': blockAction(s, b); break;
       case 'ctr':
         if (b.classList.contains('ctr-del')) {
@@ -578,7 +616,8 @@
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     const s = document.activeElement && seatOf(document.activeElement.closest('.seat'));
-    if (s && s.atkForm && !s.blkAttack && !s.ask) closeSheet(s);
+    if (!s || s.blkAttack || s.ask) return;
+    if (s.atkForm || s.drnForm) { s.drnForm = null; closeSheet(s); }
   });
 
   setInterval(() => state && VL.tickTimers(state, clockOffset), 250);

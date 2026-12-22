@@ -4,6 +4,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const VL = require('../public/common.js');
 const { store } = require('./state');
 
 const MERGE_MS = 3000; // taps of the same kind on the same target by the same actor merge into one entry
@@ -16,8 +17,9 @@ const recent = { now: () => Date.now() };
 const sameTarget = (e, c) => e.pid === c.pid && e.kind === c.kind && e.from === c.from && e.slot === c.slot
   && e.ctrId === c.ctrId && e.by === c.by && e.life === c.life && e.group === c.group;
 
-// change: { pid, kind: 'life'|'cmd'|'poison'|'tax'|'ctr', delta, from?, slot?, ctrId?, life?, group?, by }
-// group = the changes of one answered direct attack: they never merge with other taps and are undone together.
+// change: { pid, kind: 'life'|'cmd'|'poison'|'tax'|'ctr', delta, from?, slot?, ctrId?, life?, group?, drain?, by }
+// group = the changes of one answered direct attack or one "each opponent loses life" (drain: true): they
+// never merge with other taps and are undone together.
 // delta = what was actually applied; life (commander damage only) = whether it changed life too.
 recent.record = (change) => {
   if (!change.delta) return;
@@ -36,24 +38,23 @@ recent.record = (change) => {
     return;
   }
   const e = { id: crypto.randomBytes(4).toString('hex'), pid: change.pid, kind: change.kind, delta: change.delta, by: change.by, at: now };
-  for (const k of ['from', 'slot', 'ctrId', 'life', 'group']) if (change[k] !== undefined) e[k] = change[k];
+  for (const k of ['from', 'slot', 'ctrId', 'life', 'group', 'drain']) if (change[k] !== undefined) e[k] = change[k];
   list.push(e);
   if (list.length > KEEP) list.splice(0, list.length - KEEP);
 };
 
-// Reverts the player's newest change to their own scores (not older than 10 s) and removes it,
-// with all changes of its group (an answered direct attack).
+// Reverts the player's newest change to their own scores, or their newest drain of the opponents (not
+// older than 10 s), and removes it, with all changes of its group.
 // The reversal goes through game.js without an actor, so it records nothing itself.
 recent.undo = (pid) => {
   const list = store.state.recent;
   const now = recent.now();
   let i = list.length - 1;
-  while (i >= 0 && !(list[i].pid === pid && list[i].by === pid)) i--;
+  while (i >= 0 && !VL.canUndo(list[i], pid)) i--;
   if (i < 0 || now - list[i].at > UNDO_MS) return false;
   const game = require('./game'); // required here: game.js requires this module
   const e = list[i];
-  const mine = (x) => x.pid === pid && x.by === pid;
-  const gone = e.group ? list.filter((x) => x.group === e.group && mine(x)) : [e];
+  const gone = e.group ? list.filter((x) => x.group === e.group && VL.canUndo(x, pid)) : [e];
   store.state.recent = list.filter((x) => !gone.includes(x));
   let reverted = false;
   for (const x of gone.reverse()) if (game.revert(x)) reverted = true;

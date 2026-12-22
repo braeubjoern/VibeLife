@@ -138,6 +138,10 @@
   .atk-line { @apply min-w-0 flex-1 font-heading text-[0.95rem] font-bold text-mist-100; overflow-wrap: anywhere; }
   .atk-withdraw { @apply shrink-0 px-4 py-2.5 text-[0.95rem]; }
   .atk-card { @apply max-h-[calc(100dvh-1.5rem)] overflow-y-auto; }
+  .act-row { @apply my-2 flex gap-2; }
+  .act-row .atk-btn { @apply min-w-0 flex-1; }
+  .s-back { @apply ml-2 px-3 py-1 text-[0.9rem]; }
+  .drn-who { @apply m-0 text-[0.95rem] text-mist-300; overflow-wrap: anywhere; }
   .atk-title { @apply m-0 font-heading text-[1.05rem] font-bold text-gold-200; }
   .atk-chips { @apply flex flex-wrap gap-2; }
   .atk-chip { @apply flex max-w-full min-w-0 items-center gap-2 rounded-full border border-gold-700 px-3.5 py-2.5 font-bold text-mist-100; background: rgb(5 6 10 / 0.55); }

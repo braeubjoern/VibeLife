@@ -7,6 +7,8 @@ Release notes are taken from the section of the version being released.
 - Avatars: 100 new ones, animals in one of 40 fantasy classes such as the Necromancer Cow or the Warrior Mosquito, holding their gear (shield, bow, lute, broom …), also as suggested names. 16 new animals.
 - Every avatar gets a battered picture with bandage, blood, black eye and dizzy stars, shown while a player is below 30 % of the starting life.
 - Direct attack: a new game setting. Players send damage, part of it commander damage, to an opponent with **⚔ Attack** on the phone or in the table view. The opponent says how much they block, and life and commander damage change by the rest. The dashboard shows open attacks on the tile, the console can confirm or withdraw them, and **Undo** takes back a whole attack. Damage that gets through to the monarch or the player with the initiative gives that marker to the attacker. The defender can ask to cancel an attack; the attacker keeps or cancels it.
+- Each opponent loses life: **💧 Each opponent** on the phone and in the table view takes life from all opponents at once. You gain nothing, the amount once or the sum. **Undo** takes back everything.
+- Concede: a player gives up and is out but stays on the dashboard. **Back in the game** takes it back. The console can do both for a player.
 - Dice: the phones and the table view spin the faces before showing the result, like the dashboard. Escape closes the dice sheet.
 - Console: **New phone** is now called **New device**; the hint for a closed game names it.
 - Container: `compose.yaml` runs the image read-only, without root and without extra rights.

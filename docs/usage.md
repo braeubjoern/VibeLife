@@ -50,6 +50,7 @@ One card per player, in the order they joined:
   - Commander damage from each opponent, with two values for an opponent with two commanders.
   - **Poison ☠**, **Commander tax** (in steps of 2, one value per commander) and the player's own
     counters. You can correct them here. Players add and remove their own counters on the phone.
+  - **🏳 Concede** and **↩ Back in the game**, for a player whose phone is away.
 - **📱 New device** shows a QR code. Scanning it moves the player with all points to the new device
   and logs out the old one. The code works once, for 10 minutes. It also helps a player who lost
   their login.
@@ -155,6 +156,13 @@ At the top is a strip with everyone's life total. Your own life sits big in the 
   defender; not on yourself, a team mate (Two-Headed Giant) or a player who is out; none after the
   game is won. A new game, **Back to lobby**, **Reset everything** and a player leaving drop the
   open attacks they belong to.
+- **💧 Each opponent**: every opponent still in the game loses the life you set (1 to 99). You gain
+  nothing, that amount once, or the sum of what they lost. Team mates are not opponents. With a shared
+  life total the opposing team loses the amount once per player. The dashboard shows your name next to
+  the change. **↶ Undo** takes back everything at once.
+- **🏳 Concede**: you are out, but your tile stays on the dashboard as "Conceded". Your turn ends and
+  your markers go to the player on turn, or become free without the turn timer. **↩ Back in the game**
+  takes it back; the turn and the markers stay where they are. In Two-Headed Giant the whole team is out.
 - **Counters**: **Poison ☠**, **Commander tax** in steps of 2 (one per commander) and up to 3
   counters of your own. Type a name such as "Energy" and tap **+ Counter**. **×** removes one.
   A new game sets all of them to 0 and keeps your own counters.
@@ -173,8 +181,8 @@ lobby) adds more, up to 4. Each new player joins on their own page in full size.
 Afterwards `/play` shows the **table**: one panel per player (two halves, or quarters for 3 or 4
 players). Each panel has its own login, life buttons and **↶ Undo**. With **Direct attack** on, **⚔ Attack**
 and the block dialog appear inside the panel as well. **⚔ Commander** opens a sheet
-inside the panel with commander damage, the two-commanders switch, the markers, the dice and the
-counters. All panels start upright. **⟲** turns a panel around for a player sitting opposite.
+inside the panel with commander damage, the two-commanders switch, the markers, **💧 Each opponent**,
+**🏳 Concede**, the dice and the counters. All panels start upright. **⟲** turns a panel around for a player sitting opposite.
 
 **Leave** in a panel, or **Remove this seat from the device**, removes it. With one player left the
 phone goes back to the normal view. The bar in the middle (lobby only) adds a player, installs the

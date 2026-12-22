@@ -369,6 +369,7 @@
     }
     lastLife = p.life;
     $('gDead').classList.toggle('hidden', !VL.isDead(p, state));
+    $('gDead').textContent = VL.outLabel(p);
 
     const win = VL.winner(state);
     const iWon = !!win && win.players.some((o) => o.id === p.id);
@@ -404,6 +405,7 @@
     renderCounters(p);
     syncUndo();
     syncAttack(p);
+    syncDrain(p);
     const mkHtml = VL.markersHtml(state, p);
     if ($('gMk').dataset.html !== mkHtml) { $('gMk').dataset.html = mkHtml; $('gMk').innerHTML = mkHtml; }
     const maxCmd = Math.max(0, ...VL.cmdValues(p));
@@ -494,6 +496,41 @@
     });
   };
 
+  // ---------- each opponent loses life, conceding
+  let drnForm = null; // the open sheet's form, null = closed
+  function syncDrain(p) {
+    const can = VL.concedeState(p, state) === 'on'; // still in, and the game is not decided
+    $('drnBtn').classList.toggle('hidden', !can);
+    if (!can) drnForm = null;
+    $('drnSheet').classList.toggle('hidden', !drnForm);
+    if (drnForm) { drnForm = VL.drainForm(drnForm); setHtml($('drnCard'), VL.drainSheetHtml(state, p, drnForm)); }
+    const label = VL.concedeLabel(p, state);
+    $('concedeBtn').classList.toggle('hidden', !label);
+    $('concedeBtn').textContent = label;
+  }
+  const closeDrain = () => { drnForm = null; syncDrain(me()); };
+  $('drnBtn').onclick = () => { buzz(); drnForm = {}; $('drnCard').dataset.html = ''; syncDrain(me()); };
+  $('drnSheet').addEventListener('click', (e) => {
+    if (e.target === $('drnSheet')) return closeDrain();
+    const b = e.target.closest('button');
+    if (!b || b.disabled || !drnForm) return;
+    buzz();
+    if (VL.drainTap(drnForm, b.dataset)) return syncDrain(me());
+    if (b.dataset.drnAct === 'cancel') return closeDrain();
+    b.disabled = true;
+    socket.emit('player:drain', { n: drnForm.n, gain: drnForm.gain }, (r) => {
+      if (r && r.ok) return closeDrain();
+      if (drnForm) drnForm.err = I18N.err(r || { error: 'err.notPossible' });
+      $('drnCard').dataset.html = '';
+      syncDrain(me());
+    });
+  });
+  $('concedeBtn').onclick = async () => {
+    const on = !me().conceded;
+    if (on && !(await vlConfirm(t('concede.q'), { ok: t('concede.ok') }))) return;
+    socket.emit('player:concede', { on }, (r) => { if (!(r && r.ok)) showError(I18N.err(r || {})); });
+  };
+
   // ---------- direct attack
   // The sheet (attacker) and the dialog (defender) are rebuilt from VL markup; the form objects live here.
   let atkForm = null; // the open sheet's form, null = closed
@@ -515,6 +552,8 @@
   // Leaving the game screen: no sheet, no dialog (and no Tab trap from it).
   function resetAttack() {
     atkForm = null;
+    drnForm = null;
+    $('drnSheet').classList.add('hidden');
     blkForm = { id: null };
     blkBusy = false;
     $('atkSheet').classList.add('hidden');
@@ -623,6 +662,7 @@
       return;
     }
     if (e.key === 'Escape' && atkForm) closeSheet();
+    if (e.key === 'Escape' && drnForm) closeDrain();
   });
 
   // "I play two commanders": in the lobby and during the game.

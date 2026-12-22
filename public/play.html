@@ -124,6 +124,9 @@
   <div id="atkOut" class="atk-out" aria-live="polite"></div>
   <div id="atkSheet" class="dice-sheet hidden"><div id="atkCard" class="dice-card atk-card" role="dialog" aria-modal="true" data-i18n-aria="atk.open"></div></div>
   <div id="blkBox" class="confirm-box blk-box hidden"><div id="blkCard" class="confirm-card blk-card" role="alertdialog" aria-modal="true" data-i18n-aria="atk.open"></div></div>
+  <div class="act-row"><button id="drnBtn" type="button" class="atk-btn hidden" data-i18n="drn.open">💧 Each opponent</button>
+    <button id="concedeBtn" type="button" class="atk-btn hidden"></button></div>
+  <div id="drnSheet" class="dice-sheet hidden"><div id="drnCard" class="dice-card atk-card" role="dialog" aria-modal="true" data-i18n-aria="drn.title"></div></div>
   <div id="gMk" class="mk-wrap"></div>
   <div class="dice-line"><span id="diceResult" class="dice-result" aria-live="polite"></span><span id="diceErr" class="undo-err"></span></div>
   <div id="diceSheet" class="dice-sheet hidden">
@@ -134,7 +137,7 @@
     </div>
   </div>
   <div id="gWin" class="g-win hidden"></div>
-  <div id="gDead" class="g-dead hidden" data-i18n="game.out">Eliminated</div>
+  <div id="gDead" class="g-dead hidden"></div>
   <div class="cmd-panel">
     <h2 id="gCmdTitle"><span data-i18n="game.cmdTitle">Commander damage received from</span><span id="gCmdMax" class="cmd-max"></span></h2>
     <div id="gCmd" class="cmd-list"></div>

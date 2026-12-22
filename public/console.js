@@ -269,7 +269,8 @@ window.VLConsole = {
             <span class="dot" style="background:${VL.colorHex(page.state, o.color)}"></span>
             <span class="cmd-from">${t('adm.cmdFrom', { name: VL.esc(o.name) })}</span>
             ${cmdStep(o, 1)}${o.partner ? `<span class="cmd-gap"></span>${cmdStep(o, 2)}` : ''}
-          </div>`).join('') + counterEdit(p);
+          </div>`).join('') + counterEdit(p)
+          + (VL.concedeState(p, page.state) ? `<div class="cmd-edit mk-edit"><button class="mini mk" data-concede="${p.id}">${VL.concedeLabel(p, page.state)}</button></div>` : '');
         return `<div class="ap" style="--c:${hex}">
           <div class="ap-main">
             <div class="ap-fields">
@@ -336,6 +337,10 @@ window.VLConsole = {
       root.querySelectorAll('[data-admk]').forEach((el) => {
         const [kind, id] = el.dataset.admk.split('|');
         el.onclick = () => send('admin:marker', { kind, id: el.classList.contains('on') ? null : id });
+      });
+      root.querySelectorAll('[data-concede]').forEach((el) => {
+        const p = page.state.players.find((x) => x.id === el.dataset.concede);
+        el.onclick = () => send('admin:concede', { id: p.id, on: !p.conceded }, p.conceded ? null : { text: t('adm.concedeQ', { name: p.name }), ok: t('concede.ok') });
       });
       root.querySelectorAll('[data-partner]').forEach((el) => {
         el.onchange = () => send('admin:partner', { id: el.dataset.partner, on: el.checked });

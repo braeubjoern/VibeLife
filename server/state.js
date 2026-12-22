@@ -53,6 +53,7 @@ function newPlayer({ name, color, avatar, life }) {
     poison: 0,
     tax: [0, 0],
     counters: [],
+    conceded: false, // gave up: out of the game, whatever the life total
   };
 }
 

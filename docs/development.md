@@ -98,7 +98,7 @@ so other modules always read it through `store`. The main fields:
 |-------|----------|
 | `phase` | `'lobby'` or `'running'` |
 | `settings` | `format`, `startingLife`, `sharedLife`, `cmdAffectsLife`, `autoStart`, `animations`, `turnTimer` (`null` = off, `0` = no limit, else seconds), `language`, `directAttack`, `mdnsName` |
-| `players` | `id`, `token`, `name`, `color`, `avatar`, `team`, `partner` (two commanders), `life`, `cmd`, `poison`, `tax`, `counters` |
+| `players` | `id`, `token`, `name`, `color`, `avatar`, `team`, `partner` (two commanders), `life`, `cmd`, `poison`, `tax`, `counters`, `conceded` |
 | `startPlayerId`, `round` | starting player; `round` counts the starts, so displays play the draw animation once |
 | `table` | `shape` and one seat per player (`x`, `y` from 0 to 1, `pid`) |
 | `turn` | `status` (`off`, `seating`, `confirm`, `running`), `order`, `confirmed`, `active`, `startedAt`, `combatAt`, `number`, `issue` |
@@ -125,6 +125,11 @@ so other modules always read it through `store`. The main fields:
   with taps and `player:undo` reverts the whole group. `pruneAttacks()` runs in `broadcast()` and drops
   attacks that no longer fit (player left or out, game won, team change, mode off); a new game, back to
   lobby and reset clear them. Older saved sessions load with `attacks: []`.
+- `player:drain` (`n` 1–99, `gain` `none`, `once` or `sum`; `game.drain()`) takes life from
+  `VL.opponentsOf()`. Its `recent` entries share a `group` and carry `drain: true`, so the player who
+  did it can undo the opponents' entries too (`VL.canUndo()`).
+- `conceded` counts as out in `VL.isDead()`. `game.concede()` also ends the player's turn and passes on
+  their markers.
 - `roll.by` is a player id or `'gm'`. Each roll gets a higher `id`, so a page animates it only once.
   A player can roll once every 2 s.
 - `publicState()` (`server/broadcast.js`) is sent as `state` to everyone: the fields above without
@@ -140,9 +145,9 @@ Events, as handled in `server/sockets/`:
 
 | Sender | Events |
 |--------|--------|
-| Phone | `player:hello`, `player:claim`, `player:join`, `player:update`, `player:leave`, `player:partner`; in the game: `player:life` (±1, ±5), `player:cmd` (±1, `slot` 2 = second commander), `player:poison` (±1), `player:tax` (±2, `slot`), `player:counter` (±1), `player:undo`, `player:attack` (`to`, `dmg`, `cmd`, `slot`), `player:attackWithdraw` (`id`), `player:block` (`id`, `block`, `blockCmd`), `player:marker` (`kind`, `on`), `player:roll` (`d6`, `d20`, `coin`; also in the lobby); own counters (also in the lobby): `player:counterAdd`, `player:counterRemove`; turns: `player:confirmOrder`, `player:combat`, `player:endTurn` |
+| Phone | `player:hello`, `player:claim`, `player:join`, `player:update`, `player:leave`, `player:partner`; in the game: `player:life` (±1, ±5), `player:cmd` (±1, `slot` 2 = second commander), `player:poison` (±1), `player:tax` (±2, `slot`), `player:counter` (±1), `player:undo`, `player:drain` (`n`, `gain`), `player:concede` (`on`), `player:attack` (`to`, `dmg`, `cmd`, `slot`), `player:attackWithdraw` (`id`), `player:block` (`id`, `block`, `blockCmd`), `player:marker` (`kind`, `on`), `player:roll` (`d6`, `d20`, `coin`; also in the lobby); own counters (also in the lobby): `player:counterAdd`, `player:counterRemove`; turns: `player:confirmOrder`, `player:combat`, `player:endTurn` |
 | Dashboard | `display:hello` |
-| Game master | `admin:auth`, `admin:setupPin` (first start, local only); after the login: `admin:changePin`, `admin:log`, `admin:claimCode`, `admin:restore`, `admin:start`, `admin:restart`, `admin:rerollStart`, `admin:toLobby`, `admin:resetAll`, `admin:settings`, `admin:edit`, `admin:team`, `admin:kick`, `admin:life`, `admin:cmd`, `admin:poison`, `admin:tax`, `admin:counter`, `admin:partner`, `admin:marker` (`id` `null` = nobody), `admin:attackConfirm` (`id`), `admin:attackWithdraw` (`id`), `admin:roll`, `admin:seat`, `admin:seatPos`, `admin:table`, `admin:turn` |
+| Game master | `admin:auth`, `admin:setupPin` (first start, local only); after the login: `admin:changePin`, `admin:log`, `admin:claimCode`, `admin:restore`, `admin:start`, `admin:restart`, `admin:rerollStart`, `admin:toLobby`, `admin:resetAll`, `admin:settings`, `admin:edit`, `admin:team`, `admin:kick`, `admin:life`, `admin:cmd`, `admin:poison`, `admin:tax`, `admin:counter`, `admin:partner`, `admin:concede` (`id`, `on`), `admin:marker` (`id` `null` = nobody), `admin:attackConfirm` (`id`), `admin:attackWithdraw` (`id`), `admin:roll`, `admin:seat`, `admin:seatPos`, `admin:table`, `admin:turn` |
 | Server | `state`, `claimed`, `replaced`, `kicked`, `resession`, `admin:revoked` |
 
 While a saved session waits for the restore decision, the console's game actions are refused with

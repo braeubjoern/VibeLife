@@ -217,6 +217,11 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
     game.withdrawAttack(id);
   });
 
+  adminOn('admin:concede', ({ id, on: out }) => {
+    const p = findPlayer(id);
+    return p ? game.concede(p, !!out) : 'err.playerNotFound';
+  });
+
   adminOn('admin:partner', ({ id, on: two }) => {
     const p = findPlayer(id);
     if (!p) return 'err.playerNotFound';

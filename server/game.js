@@ -87,9 +87,9 @@ function lifeGroup(p) {
 }
 // Score changes with an actor `by` (a player id or 'gm') are recorded in state.recent; without one
 // (undo, rules that follow from another change) they are not.
-function addLife(p, delta, by, group) {
+function addLife(p, delta, by, group, drain) {
   for (const q of lifeGroup(p)) q.life += delta;
-  if (by) recent.record({ pid: p.id, kind: 'life', delta, by, group });
+  if (by) recent.record({ pid: p.id, kind: 'life', delta, by, group, drain });
 }
 function setLife(p, value, by) {
   const delta = value - p.life;
@@ -113,6 +113,7 @@ function resetScores() {
     p.cmd = {};
     p.poison = 0;
     p.tax = [0, 0];
+    p.conceded = false;
     for (const c of p.counters) c.value = 0; // own counters stay for the next game
   }
   recent.clear();
@@ -219,6 +220,39 @@ function setPartner(p, on) {
     if (store.state.settings.cmdAffectsLife) addLife(q, v);
   }
   pruneAttacks();
+}
+
+// ---------------------------------------------------------------- each opponent loses life
+
+const DRAIN_MAX = 99;
+const DRAIN_GAINS = ['none', 'once', 'sum'];
+
+// Every opponent of p still in the game loses n life; p gains nothing, n once, or as much as they lost
+// together. One undo group of p. Returns an error key or null.
+function drain(p, n, gain) {
+  if (store.state.phase !== 'running' || outOfGame(p)) return 'err.notPossible';
+  if (!Number.isInteger(n) || n < 1 || n > DRAIN_MAX || !DRAIN_GAINS.includes(gain)) return 'err.notPossible';
+  const targets = VL.opponentsOf(store.state, p); // before anyone loses life: a whole team loses for each player
+  const group = crypto.randomBytes(4).toString('hex');
+  for (const o of targets) addLife(o, -n, p.id, group, true);
+  if (gain !== 'none') addLife(p, gain === 'sum' ? n * targets.length : n, p.id, group, true);
+  return null;
+}
+
+// ---------------------------------------------------------------- conceding
+
+// p gives up (or takes it back). As when a player leaves a game of Magic, their turn ends and their
+// markers go to the player on turn; without turn tracking the markers become free.
+function concede(p, on) {
+  const state = store.state;
+  if (VL.concedeState(p, state) !== (on ? 'on' : 'off')) return 'err.notPossible';
+  p.conceded = !!on;
+  if (!on || VL.winner(state)) return null;
+  const t = state.turn;
+  if (t.status === 'running' && t.order[t.active] === p.id) stepTurn(1);
+  const next = VL.activePlayer(state);
+  for (const kind of MARKERS) if (state.markers[kind] === p.id) setMarker(kind, next && !VL.isDead(next, state) ? next.id : null);
+  return null;
 }
 
 // ---------------------------------------------------------------- direct attacks
@@ -394,6 +428,7 @@ module.exports = {
   initTurns, beginConfirm, restartClock, setCombat, startTurns, stepTurn, seatingChanged,
   addLife, setLife, syncSharedLife, resetScores, changeCmd, setPartner,
   attack, answerAttack, askCancelAttack, keepAttack, withdrawAttack, clearAttacks, pruneAttacks,
+  drain, concede,
   changePoison, changeTax, addCounter, changeCounter, removeCounter, revert,
   drawStartPlayer, roll, startGame, removePlayer, MARKERS, setMarker, clearMarkers,
 };

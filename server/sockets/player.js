@@ -150,6 +150,24 @@ module.exports = ({ io, socket, on, ack, currentPlayer, removePlayer }) => {
     broadcast();
   });
 
+  // Each opponent loses n life; gain: 'none', 'once' (n) or 'sum' (what they lost together).
+  on('player:drain', (data, cb) => {
+    const p = currentPlayer();
+    const err = p ? game.drain(p, data && data.n, data && data.gain) : 'err.notPossible';
+    if (err) return ack(cb, { error: err });
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  // on = give up, off = take it back.
+  on('player:concede', (data, cb) => {
+    const p = currentPlayer();
+    const err = p ? game.concede(p, !!(data && data.on)) : 'err.notPossible';
+    if (err) return ack(cb, { error: err });
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
   // Direct attack: send damage (part of it commander damage) to an opponent; the opponent answers with a block.
   on('player:attack', (data, cb) => {
     const p = currentPlayer();
