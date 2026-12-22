@@ -1,11 +1,19 @@
 # Setup
 
+On this page: [install](#install-and-start), [admin PIN](#admin-pin), [settings](#settings),
+[game modes](#game-modes), [network](#network), [local name](#local-name-vibelifelocal),
+[HTTPS](#https-with-your-own-domain), [data and restart](#data-and-restart),
+[action log](#action-log), [security](#security)
+
 ## Install and start
 
-Requires Node.js 22 or newer. Internet is only needed for `npm install`.
+This is the way with Node.js 22 or newer. The [desktop app](desktop.md), the
+[Android TV app](android-tv.md) and the [container](container.md) need no Node.js on your computer.
 
 ```bash
-npm install
+git clone https://github.com/braeubjoern/VibeLife.git
+cd VibeLife
+npm install        # the only step that needs internet
 npm start          # Ctrl+C stops the server
 ```
 
@@ -31,7 +39,7 @@ Update: `git pull && npm install`, then restart. Permanently on a server: see [C
 | `ADMIN_PIN` | – | Fixed admin PIN |
 | `INITIAL_PIN` | – | First PIN, stored (hashed) only while none is set; can be changed in the console later. Used by the Android TV app |
 | `PUBLIC_URL` | – | Address for QR codes and links, e.g. `http://192.168.1.20:3000` (if the detected one is wrong). An own address set in the console wins |
-| `ALLOWED_HOSTS` | – | More names the server may be reached by, comma-separated: `game.example.net` or `.myhome` (every name ending in `.myhome`). Needed only for names outside the local network endings, see [Security](#security). The first own domain is also the address in QR codes and links, with `https://` unless the entry says otherwise (`http://game.example.net:3000`), see [HTTPS](#https-with-your-own-domain) |
+| `ALLOWED_HOSTS` | – | More names the server may be reached by, comma-separated: `game.example.net` or `.myhome` (every name ending in `.myhome`). Needed only for names outside the local network endings, see [Security](#security). The first own domain also becomes the address in QR codes and links, see [HTTPS](#https-with-your-own-domain) |
 | `STATE_FILE` | `data/state.json` | Game state |
 | `PIN_FILE` | `admin.json` next to `STATE_FILE` | PIN hash |
 | `LOG_DIR` | `logs/` next to `STATE_FILE` | Action log |
@@ -129,11 +137,15 @@ then allow what needs https, such as installing the phone page as an app in Chro
 
 From then on the QR codes (also the one for a new device) and all links use this address, and the
 server answers to it. Scan the QR code once to check it: the server cannot tell whether the domain and
-the certificate work. The IP address keeps working, so you can correct a wrong entry there.
+the certificate work. The IP address keeps working, so you can correct a wrong entry there. The local
+name keeps working too, the console just no longer shows it.
 
 - The address in the console wins over `PUBLIC_URL`, and that over `ALLOWED_HOSTS`. An empty field
   goes back to them.
-- Without `https://` in front, https is meant. A port is possible (`https://game.example.net:8443`),
+- In `ALLOWED_HOSTS` only an own domain changes the QR code. IP addresses, local names such as
+  `vibelife.fritz.box` and endings such as `.myhome` do not.
+- Without `https://` in front, https is meant. For a domain without https write
+  `http://game.example.net:3000`. A port is possible (`https://game.example.net:8443`),
   a path is not.
 - A phone that joined under the old address counts as a new device under the new one. Set the address
   before the players join, or use **New device** in the console.
@@ -147,6 +159,14 @@ the certificate work. The IP address keeps working, so you can correct a wrong e
 | `data/admin.json` | PIN hash |
 
 Both files are written with owner-only permissions. Back up by copying `data/`.
+
+After a restart with saved players, the console asks: **restore last session** (everyone back in
+their seat) or **start new session** (players join again). Settings are kept either way.
+
+**After an update** (another version in `package.json`) a new session always starts; settings and table
+shape are kept, players join again. Open pages notice the new version on their next connection, fetch
+their files again past the browser cache and reload once. Pages, scripts and styles are sent with
+`Cache-Control: no-cache`, so every load checks for a newer file.
 
 ## Action log
 
@@ -169,29 +189,22 @@ the bottom) shows the last 200 KB of the current file.
   (`vibelife.log` … `vibelife.9.log`), so the log never takes more than 50 MB. The oldest file is deleted.
 - Files are owner-only. They contain IP addresses and player names: personal data, keep them local.
 
-After a restart with saved players, the console asks: **restore last session** (everyone back in
-their seat) or **start new session** (players join again). Settings are kept either way.
-
-**After an update** (another version in `package.json`) a new session always starts; settings and table
-shape are kept, players join again. Open pages notice the new version on their next connection, fetch
-their files again past the browser cache and reload once. Pages, scripts and styles are sent with
-`Cache-Control: no-cache`, so every load checks for a newer file.
-
 ## Security
 
 **VibeLife should only run in a local network** that you trust (at home, at the club). Do not make it
 reachable from the internet: no port forwarding on the router, no proxy that is reachable from outside,
-no public server. A reverse proxy for [HTTPS](#https-with-your-own-domain) belongs in the local network, too.
-Anyone who can reach the server can join as a player before the start; game
-master actions need the PIN. Built-in protection against mistakes and misbehaving devices in the
-local network:
+no public server. A reverse proxy for [HTTPS](#https-with-your-own-domain) belongs in the local
+network, too.
+
+Anyone who can reach the server can join as a player before the start. Game master actions need the
+PIN. Built-in protection against mistakes and misbehaving devices in the local network:
 
 - Only addresses of the local network are answered: IP addresses, `localhost`, names without a dot
   (e.g. `vibelife` from the router), names ending in `.local`, `.lan`, `.home`, `.home.arpa`,
-  `.internal`, `.localdomain` or `.fritz.box`, the computer's own name, the own address
-  from the console, `PUBLIC_URL` and `ALLOWED_HOSTS`. Other names get `403`: a web page on the internet that points its own domain at
-  the server (DNS rebinding) cannot reach it through a visitor's browser. The server output names
-  each refused address once.
+  `.internal`, `.localdomain` or `.fritz.box`, the computer's own name, the own address from the
+  console, `PUBLIC_URL` and `ALLOWED_HOSTS`. Other names get `403`: a web page on the internet that
+  points its own domain at the server (DNS rebinding) cannot reach it through a visitor's browser. The
+  server output names each refused address once.
 - PIN attempts are rate-limited per address (see above).
 - Sockets are only accepted from the app's own origin (or the own address), so other web pages cannot
   connect through a visitor's browser.

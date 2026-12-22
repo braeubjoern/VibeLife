@@ -36,9 +36,12 @@ docker run -d --name vibelife --restart unless-stopped -p 3000:3000 \
 | `GAMEMODES_DIR` | Own game modes: mount a folder (e.g. `./gamemodes:/gamemodes:ro`) and set `GAMEMODES_DIR=/gamemodes`. Without it the modes in the image are used. |
 | `MDNS_NAME` | Local name `http://<name>.local:3000` (see [setup.md](setup.md#local-name-vibelifelocal)). Off in a container by default (`0` in the Dockerfile): it only works with host networking, see below. A name set in the console wins. |
 
-The image contains only the dependency files the server uses (see development.md). Game state and
-PIN data are stored in the volume at `/data`. The container runs as user `node`
-(uid 1000), saves the state immediately on `docker stop` and offers a health check at `/healthz`.
+To set one of them, add it under `environment:` in `compose.yaml` and run `docker compose up -d` again.
+
+The image contains only the dependency files the server uses (see
+[development.md](development.md#shipped-files-and-licenses)). Game state and PIN data are stored in the
+volume at `/data`. The container runs as user `node` (uid 1000), saves the state immediately on
+`docker stop` and offers a health check at `/healthz`.
 
 ## Local name (`vibelife.local`)
 
