@@ -22,9 +22,10 @@ test('actions are logged with IP, player and result, secrets are not', async () 
     await waitFor(() => fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes('admin:kick'));
     const log = fs.readFileSync(file, 'utf8');
 
-    assert.match(log, /^\d{4}-\d\d-\d\dT[\d:.]+Z 127\.0\.0\.1 connected /m);
-    assert.match(log, /127\.0\.0\.1 admin admin:auth \{"pin":"\*\*\*"\} → ok/);
-    assert.match(log, new RegExp(`127\\.0\\.0\\.1 player "P1" \\(${p.id}\\) player:join \\{"name":"P1",.*\\} → ok`));
+    // localhost is 127.0.0.1 or ::1, depending on the machine.
+    assert.match(log, /^\d{4}-\d\d-\d\dT[\d:.]+Z (127\.0\.0\.1|::1) connected /m);
+    assert.match(log, /Z (127\.0\.0\.1|::1) admin admin:auth \{"pin":"\*\*\*"\} → ok/);
+    assert.match(log, new RegExp(`Z (127\\.0\\.0\\.1|::1) player "P1" \\(${p.id}\\) player:join \\{"name":"P1",.*\\} → ok`));
     assert.match(log, /player "P1" \([^)]+\) player:life \{"delta":-5\} → ok → life 35/);
     assert.match(log, /admin admin:start \{\} → ok/);
     assert.match(log, new RegExp(`admin admin:kick \\{"id":"${p.id} \\\\"P1\\\\""\\} → ok`));
